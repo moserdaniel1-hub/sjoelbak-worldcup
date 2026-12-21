@@ -438,6 +438,7 @@ function BackupTab({ state }) {
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
+                <SupabaseWizard />
                 <Field label="Öffentliche App-URL (wo die App gehostet ist)" className="sm:col-span-2"><input className="input" value={sync.publicAppUrl} onChange={setSync('publicAppUrl')} placeholder="https://sjoelbak.example.ch/" /></Field>
                 <Field label="Publish-URL (PUT/POST des JSON-Snapshots)" className="sm:col-span-2"><input className="input" value={sync.publishUrl} onChange={setSync('publishUrl')} placeholder="https://<projekt>.supabase.co/storage/v1/object/live/worldcup.json" /></Field>
                 <Field label="Methode"><select className="input" value={sync.publishMethod} onChange={setSync('publishMethod')}><option>PUT</option><option>POST</option></select></Field>
@@ -458,6 +459,34 @@ function BackupTab({ state }) {
           </div>
         </div>
       </Card>
+    </div>
+  );
+}
+
+/** Füllt alle Sync-Felder aus Projekt-URL + anon-Key (Supabase Storage, Bucket „live“) */
+function SupabaseWizard() {
+  const [url, setUrl] = useState('');
+  const [key, setKey] = useState('');
+  const apply = () => {
+    const base = url.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+    if (!/^https:\/\/.+\.supabase\.co$/.test(base)) return toast('Projekt-URL muss so aussehen: https://xxxx.supabase.co', 'err');
+    if (key.trim().length < 20) return toast('Bitte den anon-Key vollständig einfügen', 'err');
+    const k = key.trim();
+    cfg((x) => {
+      x.sync.publishUrl = `${base}/storage/v1/object/live/worldcup.json`;
+      x.sync.publishMethod = 'POST';
+      x.sync.publishHeaders = JSON.stringify({ apikey: k, Authorization: `Bearer ${k}`, 'x-upsert': 'true', 'cache-control': 'max-age=5' });
+      x.sync.readUrl = `${base}/storage/v1/object/public/live/worldcup.json`;
+      if (!x.sync.publicAppUrl && location.protocol === 'https:') x.sync.publicAppUrl = location.href.split('#')[0];
+    });
+    toast('Supabase eingerichtet – jetzt „Jetzt veröffentlichen“ antippen');
+  };
+  return (
+    <div className="space-y-2 rounded-xl border-2 border-emerald-500/60 bg-emerald-500/10 p-4 sm:col-span-2">
+      <div className="font-display text-lg font-bold uppercase text-emerald-300">Schnell-Einrichtung Supabase</div>
+      <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Project URL, z. B. https://abcdefgh.supabase.co" autoCapitalize="off" autoCorrect="off" />
+      <input className="input font-mono" value={key} onChange={(e) => setKey(e.target.value)} placeholder="anon public key (beginnt mit eyJ…)" autoCapitalize="off" autoCorrect="off" />
+      <Btn variant="green" onClick={apply}>✓ Übernehmen (füllt alle Felder unten aus)</Btn>
     </div>
   );
 }

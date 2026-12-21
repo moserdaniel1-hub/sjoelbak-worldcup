@@ -18,7 +18,7 @@ export default function Live() {
   useEffect(() => {
     if (!src) return;
     let alive = true;
-    const load = () => fetch(src, { cache: 'no-store' }).then((r) => r.json()).then((d) => { if (alive) { setRemote(d); setErr(null); } }).catch((e) => alive && setErr(String(e.message || e)));
+    const load = () => fetch(`${src}${src.includes('?') ? '&' : '?'}t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).then((d) => { if (alive) { setRemote(d); setErr(null); } }).catch((e) => alive && setErr(String(e.message || e)));
     load();
     const t = setInterval(load, 15000);
     return () => { alive = false; clearInterval(t); };
