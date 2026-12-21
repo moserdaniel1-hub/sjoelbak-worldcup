@@ -470,12 +470,16 @@ function SupabaseWizard() {
   const apply = () => {
     const base = url.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
     if (!/^https:\/\/.+\.supabase\.co$/.test(base)) return toast('Projekt-URL muss so aussehen: https://xxxx.supabase.co', 'err');
-    if (key.trim().length < 20) return toast('Bitte den anon-Key vollständig einfügen', 'err');
+    const k0 = key.trim();
+    if (k0.length < 20) return toast('Bitte den Publishable Key vollständig einfügen', 'err');
+    if (k0.startsWith('sb_secret')) return toast('Das ist der geheime Schlüssel – bitte den Publishable Key (sb_publishable_…) nehmen', 'err');
     const k = key.trim();
     cfg((x) => {
       x.sync.publishUrl = `${base}/storage/v1/object/live/worldcup.json`;
       x.sync.publishMethod = 'POST';
-      x.sync.publishHeaders = JSON.stringify({ apikey: k, Authorization: `Bearer ${k}`, 'x-upsert': 'true', 'cache-control': 'max-age=5' });
+      // Neue Schlüssel (sb_publishable_…) nur im apikey-Header, alte JWT-Schlüssel (eyJ…) zusätzlich als Bearer
+      const auth = k.startsWith('sb_') ? {} : { Authorization: `Bearer ${k}` };
+      x.sync.publishHeaders = JSON.stringify({ apikey: k, ...auth, 'x-upsert': 'true', 'cache-control': 'max-age=5' });
       x.sync.readUrl = `${base}/storage/v1/object/public/live/worldcup.json`;
       if (!x.sync.publicAppUrl && location.protocol === 'https:') x.sync.publicAppUrl = location.href.split('#')[0];
     });
@@ -485,7 +489,7 @@ function SupabaseWizard() {
     <div className="space-y-2 rounded-xl border-2 border-emerald-500/60 bg-emerald-500/10 p-4 sm:col-span-2">
       <div className="font-display text-lg font-bold uppercase text-emerald-300">Schnell-Einrichtung Supabase</div>
       <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Project URL, z. B. https://abcdefgh.supabase.co" autoCapitalize="off" autoCorrect="off" />
-      <input className="input font-mono" value={key} onChange={(e) => setKey(e.target.value)} placeholder="anon public key (beginnt mit eyJ…)" autoCapitalize="off" autoCorrect="off" />
+      <input className="input font-mono" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Publishable key (sb_publishable_…)" autoCapitalize="off" autoCorrect="off" />
       <Btn variant="green" onClick={apply}>✓ Übernehmen (füllt alle Felder unten aus)</Btn>
     </div>
   );
