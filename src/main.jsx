@@ -11,6 +11,7 @@ import '@fontsource/barlow-condensed/800.css';
 import './index.css';
 import { initStore, setPublicSnapshotFn } from './lib/store';
 import { publicSnapshot } from './lib/exporters';
+import { startDeviceSync } from './lib/devicesync';
 import App from './App';
 
 const root = createRoot(document.getElementById('root'));
@@ -19,4 +20,5 @@ root.render(<div className="flex h-full items-center justify-center font-display
 initStore().then(() => {
   setPublicSnapshotFn(publicSnapshot);
   root.render(<StrictMode><App /></StrictMode>);
+  startDeviceSync();
 });

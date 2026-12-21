@@ -48,14 +48,25 @@ export async function getMediaUrl(id) {
 export const getMediaBlob = (id) => get(`m:${id}`);
 export const putMediaBlob = (id, blob) => set(`m:${id}`, blob);
 
+// Benachrichtigung, wenn ein Medium nachträglich ankommt (z. B. per Geräte-Sync)
+const arrivedListeners = new Set();
+export function notifyMediaArrived(id) { arrivedListeners.forEach((l) => l(id)); }
+
 export function useMediaUrl(id) {
   const [url, setUrl] = useState(() => (id ? urlCache.get(id) || null : null));
+  const [ver, setVer] = useState(0);
+  useEffect(() => {
+    if (!id) return undefined;
+    const l = (x) => { if (x === id) setVer((v) => v + 1); };
+    arrivedListeners.add(l);
+    return () => arrivedListeners.delete(l);
+  }, [id]);
   useEffect(() => {
     let alive = true;
     if (!id) { setUrl(null); return; }
     getMediaUrl(id).then((u) => alive && setUrl(u));
     return () => { alive = false; };
-  }, [id]);
+  }, [id, ver]);
   return url;
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DeviceSyncBadge, useDeviceSync } from '../components/admin/DeviceSyncCard';
 import { Link } from 'react-router-dom';
 import { useStore, dataOf, mutate, getBackupInfo } from '../lib/store';
 import { Crest, VenueLogo, StadiumBg } from '../components/tv/Brand';
@@ -67,7 +68,7 @@ export default function Admin() {
           <span className={`h-2.5 w-2.5 rounded-full ${config.sync?.mode === 'offline' ? 'bg-amber-400' : 'live-dot bg-emerald-400'}`} />{syncLabel}
           <span className="sep">|</span>{ev?.name} • {fmtDate(ev?.date)}
           <span className="sep">|</span><span className="tabular-nums">{pad(d.getHours())}:{pad(d.getMinutes())} Uhr</span>
-          <span className="sep">|</span>{bk.idbOk === false ? <span className="text-amber-300">Backup: lokal</span> : 'Offline-Backup: OK'}
+          <DeviceSyncSep />{bk.idbOk === false ? <span className="text-amber-300">Backup: lokal</span> : 'Offline-Backup: OK'}
         </span>
         <div className="rounded-lg border border-slate-600/60 bg-[#0b1730]/80 px-3 py-1.5">
           <Toggle checked={config.show.autoEnabled} onChange={(v) => mutate((dr) => { dr.config.show.autoEnabled = v; dr.tv.anchor = Date.now(); })} label={`Show-Automatik ${config.show.autoEnabled ? '(Aktiv)' : '(Pause)'}`} />
@@ -189,4 +190,10 @@ function CompactPicker({ state, selectedId, onSelect, onNew }) {
       <div className="pt-1 font-display text-lg font-bold uppercase">2. Bretter & Punkte</div>
     </div>
   );
+}
+
+function DeviceSyncSep() {
+  const st = useDeviceSync();
+  if (!st.enabled) return <span className="sep">|</span>;
+  return <><span className="sep">|</span><DeviceSyncBadge /><span className="sep">|</span></>;
 }

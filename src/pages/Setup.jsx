@@ -8,6 +8,7 @@ import { generateDemo } from '../lib/demo';
 import { BLOCK_TYPES, CATEGORY_COLORS, catColor } from '../lib/defaults';
 import { activePlaylist, blockDuration, slotMediaIds, activeIntroSlot } from '../lib/show';
 import { IntroSwitch } from '../components/admin/IntroSwitch';
+import { DeviceSyncCard } from '../components/admin/DeviceSyncCard';
 import { liveUrl, qrIsLocalOnly } from '../lib/links';
 import { uid, fmtTime, fmtDate, copyText } from '../lib/utils';
 import { Btn, Card, Field, Modal, NavTabs, PageHeader, Toggle, toast } from '../components/ui';
@@ -421,6 +422,7 @@ function BackupTab({ state }) {
   };
   return (
     <div className="grid gap-6 xl:grid-cols-2">
+      <div className="xl:col-span-2"><DeviceSyncCard config={c} /></div>
       <Card title="Speichern & Backup" accent>
         <div className="space-y-4">
           <p className="text-sm text-slate-400">Jede Änderung wird sofort lokal gespeichert. Zusätzlich entsteht automatisch alle paar Minuten und bei Event-Ende ein Backup (die letzten 25 bleiben erhalten).</p>
