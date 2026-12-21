@@ -7,10 +7,22 @@ import { uid } from './utils';
 
 export const activePlaylist = (config) => (config.show.playlist || []).filter((b) => b.enabled !== false && b.duration > 0);
 
+/** Welches Intro gerade aktiv ist (2 nur, wenn dafür auch ein Medium hochgeladen ist) */
+export function activeIntroSlot(config) {
+  return config.show?.activeIntro === 2 && config.slots?.intro2?.length ? 'intro2' : 'intro';
+}
+
 export function slotMediaIds(config, block) {
   if (!block) return [];
   if (block.kind === 'extra') return config.extraKeys.find((k) => k.id === block.ref)?.mediaIds || [];
+  if (block.kind === 'intro') return config.slots[activeIntroSlot(config)] || [];
+  if (block.kind === 'intro1') return config.slots.intro || [];
   return config.slots[block.kind] || [];
+}
+
+/** Aktives Intro umschalten (1 ↔ 2) */
+export function setActiveIntro(n) {
+  mutate((d) => { d.config.show.activeIntro = n; });
 }
 
 /** Dauer eines Blocks: bei genau einem Video → Videolänge, sonst konfigurierte Dauer */

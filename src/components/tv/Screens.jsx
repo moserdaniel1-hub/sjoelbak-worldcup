@@ -337,7 +337,7 @@ export function BlockScreen({ config, block, startedAt, duration, now, muted }) 
     if (imgs.length > 1) return <SponsorGrid items={imgs} config={config} />;
   }
   if (items.length) return <div className="relative h-full w-full bg-black"><Slideshow items={items} duration={duration} startedAt={startedAt} now={now} muted={muted} /></div>;
-  if (block.kind === 'intro') return <IntroFallback config={config} startedAt={startedAt} now={now} />;
+  if (['intro', 'intro1', 'intro2'].includes(block.kind)) return <IntroFallback config={config} startedAt={startedAt} now={now} />;
   if (block.kind === 'ad1') return <VenueFallback config={config} />;
   return <SponsorFallback config={config} />;
 }

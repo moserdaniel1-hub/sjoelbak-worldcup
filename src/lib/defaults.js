@@ -40,7 +40,8 @@ export const CATEGORY_COLORS = {
 export const catColor = (cat) => CATEGORY_COLORS[cat?.color] || CATEGORY_COLORS.gold;
 
 export const BLOCK_TYPES = {
-  intro: { label: 'Intro-Video', icon: '▶', duration: 18 },
+  intro: { label: 'Intro-Video (aktives Intro 1/2)', icon: '▶', duration: 18 },
+  intro2: { label: 'Intro-Video 2 (fest)', icon: '▶', duration: 18 },
   ad1: { label: 'Werbung 1 (Gastgeber)', icon: '📣', duration: 15 },
   ad2: { label: 'Werbung 2 (Sponsoren-Slideshow)', icon: '🖼', duration: 20 },
   sponsors: { label: 'Sponsoren-Banner', icon: '🤝', duration: 15 },
@@ -91,10 +92,11 @@ export const defaultConfig = () => ({
   bonusHighscore: 1,
   dropResults: 1,
   media: [], // {id,name,kind:'video'|'image',size,duration,mime,addedAt}
-  slots: { intro: [], ad1: [], ad2: [], sponsors: [] },
+  slots: { intro: [], intro2: [], ad1: [], ad2: [], sponsors: [] },
   extraKeys: [], // {id,label,mediaIds:[],color,duration}
   show: {
     autoEnabled: true,
+    activeIntro: 1, // 1 oder 2: welches Intro die Intro-Taste und der Ablauf-Block „Intro“ zeigen
     warmupWhenEmpty: true,
     autoSwitchOnFirstResult: true,
     intervalMin: 10,
