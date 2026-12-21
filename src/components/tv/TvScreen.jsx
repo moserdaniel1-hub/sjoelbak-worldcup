@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { dataOf } from '../../lib/store';
 import { resolveTv, blockDuration } from '../../lib/show';
 import LiveBoard from './LiveBoard';
-import { BlockScreen, PauseScreen, EndedScreen, InfoSlide, IntroFallback } from './Screens';
+import { BlockScreen, PauseScreen, EndedScreen, WorldcupScreen, InfoSlide, IntroFallback } from './Screens';
 import { LiveQr } from './Brand';
 import { Stage } from '../ui';
 
@@ -17,6 +17,7 @@ export default function TvScreen({ state, now, muted = false, className = '' }) 
   if (r.screen === 'live') content = <LiveBoard data={data} now={now} />;
   else if (r.screen === 'pause') content = <PauseScreen data={data} now={now} />;
   else if (r.screen === 'ended') content = <EndedScreen data={data} now={now} />;
+  else if (r.screen === 'worldcup') content = <WorldcupScreen data={data} />;
   else if (r.screen === 'info') content = <InfoSlide config={config} now={now} />;
   else if (r.screen === 'warmup-empty') content = <IntroFallback config={config} startedAt={state.tv.anchor} now={now} />;
   else if (r.screen === 'block' && r.block) {

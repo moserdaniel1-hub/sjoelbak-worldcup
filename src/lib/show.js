@@ -23,6 +23,9 @@ export function blockDuration(config, block) {
   return block.duration || BLOCK_TYPES[block.kind]?.duration || 15;
 }
 
+/** Anzeigedauer je Bild (Tagessieger / Worldcup) nach Event-Ende */
+export const ENDED_SLIDE_SEC = 20;
+
 export function resolveTv(state, now) {
   const { config, tv } = state;
   const data = dataOf(state);
@@ -37,7 +40,13 @@ export function resolveTv(state, now) {
     return { screen: o.kind, block: o.block || null, key: o.id, override: o,
       remaining: o.duration == null ? null : Math.max(0, o.startedAt + o.duration * 1000 - now) };
   }
-  if (ended) return { screen: 'ended', key: 'ended' };
+  if (ended) {
+    // Nach Event-Ende wechseln Tagessieger und Worldcup-Stand alle 20 Sekunden
+    const since = Math.max(0, now - (data.eventState[evId].endedAt || tv.anchor || now));
+    const n = Math.floor(since / (ENDED_SLIDE_SEC * 1000));
+    const screen = n % 2 === 0 ? 'ended' : 'worldcup';
+    return { screen, key: `${screen}-${n}`, remaining: ENDED_SLIDE_SEC * 1000 - (since % (ENDED_SLIDE_SEC * 1000)) };
+  }
 
   const blocks = activePlaylist(config);
   const durations = blocks.map((b) => blockDuration(config, b));

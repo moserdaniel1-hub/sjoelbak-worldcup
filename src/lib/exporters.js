@@ -1,6 +1,6 @@
 // Exporte: Excel/CSV (Spieler), PDF (Ranglisten), JSON-Backup, öffentlicher Live-Snapshot
 import { downloadBlob, displayName, fmtDate, fmtTime, slug } from './utils';
-import { eventRanking, worldcupStandings, records, eventStats, rankPoints } from './ranking';
+import { eventRanking, worldcupStandings, records, eventStats, rankPoints, wcCell, isEventEnded } from './ranking';
 import { getMediaBlob, putMediaBlob, blobToDataUrl, dataUrlToBlob } from './media';
 import { dataOf } from './store';
 
@@ -103,11 +103,12 @@ export async function exportResultsPdf(pub, eventId) {
     y = doc.lastAutoTable.finalY + 6;
   }
   // Worldcup
-  doc.addPage(); header(`Worldcup-Gesamtwertung ${c.season || ''} (Variante A, ${c.dropResults} Streichresultat)`);
-  const wc = worldcupStandings(c, pub.players, pub.series);
+  const done = c.events.filter((e) => isEventEnded(pub.eventState, e.id)).length;
+  doc.addPage(); header(`Worldcup-Gesamtwertung ${c.season || ''} nach ${done} von ${c.events.length} Events (Variante A, ${c.dropResults} Streichresultat)`);
+  const wc = worldcupStandings(c, pub.players, pub.series, pub.eventState);
   y = 32;
   for (const cat of c.categories) {
-    const rows = (wc[cat.id] || []).map((r) => [r.rank, displayName(r.player, true), ...r.vals.map((v, i) => (r.played[i] ? (r.dropped[i] ? `(${v})` : v) : '–')), r.total]);
+    const rows = (wc[cat.id] || []).map((r) => [r.rank, displayName(r.player, true), ...r.vals.map((v, i) => (r.played[i] && r.dropped[i] ? `(${wcCell(r, i, '*')})` : wcCell(r, i, '*'))), r.total]);
     autoTable(doc, {
       startY: y, head: [[{ content: `Worldcup ${cat.name}`, colSpan: 3 + c.events.length, styles: { fillColor: [217, 119, 6], textColor: 255 } }], ['Rang', 'Name', ...c.events.map((e) => e.name.replace('Event ', 'E')), 'Total']],
       body: rows.length ? rows : [['', 'Noch keine Resultate', ...c.events.map(() => ''), '']],
@@ -122,7 +123,8 @@ export async function exportResultsPdf(pub, eventId) {
     styles: { fontSize: 8.5 }, headStyles: { fillColor: [30, 41, 59] }, margin: { left: 12, right: 12 },
   });
   doc.setFontSize(7.5); doc.setTextColor(120);
-  doc.text('Klammerwerte = Streichresultat. Tie-Breaker: höchstes Einzelbrett → früheres Brett → zweithöchstes Brett.', 12, 290);
+  doc.text(`* = inkl. +${c.bonusHighscore} Bonus Tages-Highscore (1 Brett). Klammerwerte = Streichresultat. Nur abgeschlossene Events zählen.`, 12, 286);
+  doc.text('Tie-Breaker: höchstes Einzelbrett > früheres Brett > zweithöchstes Brett.', 12, 290);
   doc.save(`${slug(c.title)}-${slug(ev.name)}-rangliste.pdf`);
 }
 

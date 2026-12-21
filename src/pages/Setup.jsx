@@ -456,6 +456,7 @@ function BackupTab({ state }) {
             <LiveQr config={c} size={180} />
             <span className={`text-xs ${c.sync.mode === 'offline' ? 'text-red-400' : qrIsLocalOnly(c) ? 'text-amber-400' : 'text-emerald-400'}`}>{c.sync.mode === 'offline' ? '✗ nur dieses Gerät' : qrIsLocalOnly(c) ? '⚠ nur im lokalen WLAN' : '✓ öffentlich erreichbar'}</span>
             <a href={liveUrl(c)} target="_blank" rel="noreferrer" className="max-w-56 break-all text-center text-xs text-blue-300 underline">{liveUrl(c)}</a>
+            <a href="#/qr" className="rounded-lg border-2 border-amber-500 bg-amber-500/20 px-3 py-2 text-sm font-bold text-amber-200">🖨 QR-Code drucken (Plakat / Flyer)</a>
           </div>
         </div>
       </Card>

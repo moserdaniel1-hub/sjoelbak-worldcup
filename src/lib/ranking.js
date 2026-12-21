@@ -79,10 +79,23 @@ export function eventPoints(config, players, series, eventId) {
   return pts;
 }
 
-/** Worldcup-Gesamtwertung mit Streichresultat */
-export function worldcupStandings(config, players, series) {
+/** Ist ein Event abgeschlossen („Event beenden“ gedrückt)? */
+export const isEventEnded = (eventState, eventId) => !!eventState?.[eventId]?.ended;
+
+/** Zellen-Text einer Worldcup-Event-Spalte: „13★“ wenn ein Bonus enthalten ist */
+export function wcCell(r, i, star = '★') {
+  if (!r.played[i]) return '–';
+  return `${r.vals[i]}${r.details[i]?.bonus ? star : ''}`;
+}
+
+/**
+ * Worldcup-Gesamtwertung mit Streichresultat.
+ * Es zählen nur abgeschlossene Events (eventState[id].ended); laufende/kommende Events bleiben leer.
+ */
+export function worldcupStandings(config, players, series, eventState) {
   const evs = config.events;
-  const perEvent = evs.map((e) => eventPoints(config, players, series, e.id));
+  const perEvent = evs.map((e) => (isEventEnded(eventState, e.id) ? eventPoints(config, players, series, e.id) : new Map()));
+  const countedSeries = series.filter((s) => isEventEnded(eventState, s.eventId));
   const counted = Math.max(1, evs.length - (config.dropResults || 0));
   const res = {};
   config.categories.forEach((c) => (res[c.id] = []));
@@ -96,7 +109,7 @@ export function worldcupStandings(config, players, series) {
     const dropped = vals.map((v, i) => !countedIdx.has(i) && played[i]);
     const wins = perEvent.filter((m) => m.get(p.id)?.rank === 1).length;
     let bestBoard = 0;
-    for (const s of series) if (s.playerId === p.id) bestBoard = Math.max(bestBoard, s.b1, s.b2, s.b3);
+    for (const s of countedSeries) if (s.playerId === p.id) bestBoard = Math.max(bestBoard, s.b1, s.b2, s.b3);
     (res[p.category] ||= []).push({ player: p, vals, played, dropped, total, gross: vals.reduce((a, b) => a + b, 0), wins, bestBoard,
       details: perEvent.map((m) => m.get(p.id) || null) });
   }

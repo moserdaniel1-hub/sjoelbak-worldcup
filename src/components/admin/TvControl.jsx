@@ -4,6 +4,7 @@ import { dataOf, mutate } from '../../lib/store';
 import { BLOCK_TYPES } from '../../lib/defaults';
 import { fmtDuration, fmtTime } from '../../lib/utils';
 import { toast, useNow } from '../ui';
+import { exportResultsPdf, publicSnapshot } from '../../lib/exporters';
 
 function Key({ color, title, sub, onClick, active }) {
   const c = {
@@ -28,7 +29,7 @@ function Key({ color, title, sub, onClick, active }) {
 const screenLabel = (r) => {
   if (r.screen === 'live') return 'Live-Rangliste';
   if (r.screen === 'block') return `${BLOCK_TYPES[r.block?.kind]?.label || 'Block'}${r.warmup ? ' (Warm-up-Loop)' : r.interval ? ' (Intervall)' : ''}`;
-  return { pause: 'Pause / Newsflash', ended: 'Event beendet / Countdown', info: 'Info-Slide', 'warmup-empty': 'Warm-up' }[r.screen] || r.screen;
+  return { pause: 'Pause / Newsflash', ended: 'Event beendet – Tagessieger', worldcup: 'Event beendet – Worldcup-Stand', info: 'Info-Slide', 'warmup-empty': 'Warm-up' }[r.screen] || r.screen;
 };
 
 export default function TvControl({ state, compact }) {
@@ -61,9 +62,10 @@ export default function TvControl({ state, compact }) {
         <Key color="slate" title="⏭ Nächster Block" sub={compact ? null : 'aus dem Show-Ablauf'} onClick={() => nextPlaylistBlock(state)} />
         <Key color="slate" title={tv.warmupManual ? '■ Warm-up stoppen' : '🔁 Warm-up-Loop'} sub={compact ? null : 'Intro/Playlist in Schleife'} active={!!r.warmup} onClick={() => toggleWarmup(!tv.warmupManual)} />
         {config.extraKeys.map((k) => <Key key={k.id} color="violet" title={`★ ${k.label}`} active={r.block?.ref === k.id} onClick={() => showExtra(config, k)} />)}
+        {ended && <Key color="gold" title="📄 PDF herunterladen" sub={compact ? null : 'Tagesrangliste + Worldcup'} onClick={() => exportResultsPdf(publicSnapshot(state), config.activeEventId)} />}
         {ended
           ? <Key color="red" title="↺ Event wieder öffnen" sub={compact ? null : 'Eingabe & Rangliste wieder aktiv'} onClick={() => { reopenEvent(); toast('Event wieder geöffnet'); }} />
-          : <Key color="red" title="🏁 Event beenden" sub={compact ? null : 'Abschluss-Screen & Countdown'} onClick={async () => { if (confirm('Event wirklich beenden? (Backup wird erstellt, kann wieder geöffnet werden)')) { await endEvent(); toast('Event beendet – Backup erstellt'); } }} />}
+          : <Key color="red" title="🏁 Event beenden" sub={compact ? null : 'Abschluss-Screen & Countdown'} onClick={async () => { if (confirm('Event wirklich beenden? (Backup wird erstellt, kann wieder geöffnet werden)')) { await endEvent(); toast('Event beendet – Backup erstellt. PDF jetzt herunterladbar'); } }} />}
       </div>
       {!compact && (
         <label className="block">
