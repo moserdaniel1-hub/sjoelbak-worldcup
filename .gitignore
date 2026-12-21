@@ -1,0 +1,4 @@
+node_modules
+dist
+server/live-data.json
+.DS_Store

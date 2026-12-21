@@ -1,0 +1,34 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// base: './' → App läuft auch aus einem Unterordner / von einem USB-Stick-Webserver
+export default defineConfig({
+  base: './',
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg'],
+      manifest: {
+        name: 'Sjoelbak Worldcup – Turnier-App',
+        short_name: 'Sjoelbak',
+        description: 'Offline-Turnier-App: Resultate, TV-Rangliste & Show-Steuerung',
+        theme_color: '#0F172A',
+        background_color: '#0F172A',
+        display: 'standalone',
+        orientation: 'landscape',
+        start_url: './',
+        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+      },
+      workbox: {
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,svg,woff,woff2,png,jpg}'],
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
+  build: { chunkSizeWarningLimit: 2500 },
+});

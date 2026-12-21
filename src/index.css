@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-slate-950 text-slate-100 antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: not-allowed; }
+input, select, textarea { font-size: 16px; } /* verhindert iOS-Zoom */
+
+/* Scrollbars dezent */
+* { scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+
+@layer components {
+.input {
+  @apply w-full rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30;
+}
+.label { @apply mb-1 block text-sm font-medium text-slate-400; }
+}
+
+/* TV-Ticker */
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-track { animation: ticker linear infinite; will-change: transform; }
+
+@keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+.live-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+
+@keyframes rowflash { 0% { background-color: rgba(245,158,11,.55) } 100% { background-color: transparent } }
+.row-flash { animation: rowflash 2.4s ease-out 1; }
+
+/* Intro-Fallback (eigener „Champions-Style“, keine fremden Marken) */
+@keyframes intro-zoom { 0% { transform: scale(.6); opacity: 0; letter-spacing: .5em } 30% { opacity: 1 } 100% { transform: scale(1); opacity: 1; letter-spacing: .02em } }
+@keyframes intro-spin { to { transform: rotate(360deg) } }
+@keyframes intro-sweep { 0% { transform: translateX(-120%) skewX(-20deg) } 100% { transform: translateX(220%) skewX(-20deg) } }
+@keyframes float-up { 0% { transform: translateY(40px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
+@keyframes kenburns { 0% { transform: scale(1) } 100% { transform: scale(1.08) } }
+@keyframes beam { 0%,100% { opacity: .35 } 50% { opacity: .8 } }
+.anim-zoom { animation: intro-zoom 2.2s cubic-bezier(.2,.8,.2,1) both; }
+.anim-spin-slow { animation: intro-spin 40s linear infinite; }
+.anim-sweep { animation: intro-sweep 3.2s ease-in-out infinite; }
+.anim-float { animation: float-up .9s ease-out both; }
+.anim-kenburns { animation: kenburns 12s ease-out both; }
+.anim-beam { animation: beam 4s ease-in-out infinite; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }

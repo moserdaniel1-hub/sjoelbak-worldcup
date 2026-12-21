@@ -1,0 +1,69 @@
+import { QRCodeSVG } from 'qrcode.react';
+import { useMediaUrl } from '../../lib/media';
+import { liveUrl } from '../../lib/links';
+
+/** Logo des Gastgebers (Upload oder Text-Fallback im Seil-Rahmen) */
+export function VenueLogo({ config, scale = 1 }) {
+  const url = useMediaUrl(config.venueLogoId);
+  if (url) return <img src={url} alt={config.venueName} style={{ maxHeight: 150 * scale, maxWidth: 320 * scale }} className="object-contain" />;
+  return (
+    <div className="flex flex-col items-center font-display text-amber-400" style={{ fontSize: 22 * scale }}>
+      <div className="font-semibold uppercase tracking-[.2em]" style={{ fontSize: 18 * scale }}>{config.venueType}</div>
+      <div className="mt-1 rounded border-amber-500/80 bg-slate-950/40 font-bold uppercase tracking-wider"
+        style={{ borderWidth: 3 * scale, borderStyle: 'double', padding: `${6 * scale}px ${18 * scale}px`, fontSize: 34 * scale, boxShadow: 'inset 0 0 0 2px rgba(245,158,11,.25)' }}>
+        {config.venueName}
+      </div>
+    </div>
+  );
+}
+
+/** Turnier-Wappen (Upload oder generiertes Wappen mit Bergen + Sjoelbak) */
+export function Crest({ config, size = 170 }) {
+  const url = useMediaUrl(config.logoId);
+  if (url) return <img src={url} alt="Logo" style={{ width: size, height: size }} className="rounded-full object-contain" />;
+  const words = (config.title || '').toUpperCase();
+  return (
+    <svg width={size} height={size} viewBox="0 0 200 200" className="drop-shadow-[0_0_20px_rgba(245,158,11,.35)]">
+      <defs>
+        <path id="arcTop" d="M 30 100 A 70 70 0 0 1 170 100" />
+        <path id="arcBot" d="M 26 104 A 74 74 0 0 0 174 104" />
+        <radialGradient id="cg" cx="50%" cy="40%"><stop offset="0" stopColor="#ef4444" /><stop offset="1" stopColor="#991b1b" /></radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="96" fill="#0b1120" stroke="#f59e0b" strokeWidth="5" />
+      <circle cx="100" cy="100" r="66" fill="url(#cg)" stroke="#fff" strokeWidth="3" />
+      <path d="M48 120 L80 72 L96 94 L114 62 L152 120 Z" fill="#fff" />
+      <path d="M80 72 L88 84 L74 88 Z M114 62 L124 78 L106 80 Z" fill="#cbd5e1" />
+      <g transform="rotate(-18 100 128)"><rect x="66" y="116" width="72" height="26" rx="4" fill="#b45309" stroke="#fde68a" strokeWidth="2" />
+        {[0, 1, 2, 3].map((i) => <rect key={i} x={74 + i * 15} y="121" width="10" height="16" rx="2" fill="#78350f" />)}</g>
+      <text fill="#f8fafc" fontSize="17" fontWeight="800" fontFamily="Barlow Condensed, sans-serif" letterSpacing="2"><textPath href="#arcTop" startOffset="50%" textAnchor="middle">WORLDCUP</textPath></text>
+      <text fill="#fbbf24" fontSize="13" fontWeight="700" fontFamily="Barlow Condensed, sans-serif" letterSpacing="1.5" dominantBaseline="hanging"><textPath href="#arcBot" startOffset="50%" textAnchor="middle">{words.includes('SJOELBAK') ? 'EMMENTALER SJOELBAK' : words.slice(0, 22)}</textPath></text>
+    </svg>
+  );
+}
+
+export function LiveQr({ config, size = 120, params, light = true }) {
+  return (
+    <div className={`rounded-lg ${light ? 'bg-white p-2' : ''}`}>
+      <QRCodeSVG value={liveUrl(config, params)} size={size} level="M" bgColor={light ? '#ffffff' : 'transparent'} fgColor="#0f172a" />
+    </div>
+  );
+}
+
+/** Stadion-Hintergrund (rein CSS) */
+export function StadiumBg() {
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-[#071029]">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,#1e3a8a_0%,transparent_60%)]" />
+      <div className="absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-t from-[#14532d] via-[#14532d]/60 to-transparent opacity-80" />
+      <div className="absolute inset-x-0 bottom-0 h-[38%] opacity-20 [background:repeating-linear-gradient(90deg,transparent_0_120px,rgba(255,255,255,.08)_120px_240px)]" />
+      <div className="anim-beam absolute -left-20 -top-10 h-[700px] w-[520px] rotate-[25deg] bg-gradient-to-b from-white/25 to-transparent blur-3xl" />
+      <div className="anim-beam absolute -right-20 -top-10 h-[700px] w-[520px] -rotate-[25deg] bg-gradient-to-b from-white/20 to-transparent blur-3xl" style={{ animationDelay: '2s' }} />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(2,6,23,.85)_100%)]" />
+      {[[4, 520], [1884, 520], [4, 820], [1884, 820]].map(([x, y], i) => (
+        <div key={i} className="absolute flex h-8 w-8 items-center justify-center rounded-sm bg-red-600/80" style={{ left: x, top: y }}>
+          <div className="absolute h-5 w-1.5 bg-white" /><div className="absolute h-1.5 w-5 bg-white" />
+        </div>
+      ))}
+    </div>
+  );
+}
