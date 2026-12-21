@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import { publicSnapshot, exportResultsPdf } from '../lib/exporters';
-import { eventRanking, worldcupStandings, records, dayBoardHighscores, eventStats, nextEvent } from '../lib/ranking';
+import { eventRanking, worldcupStandings, records, dayBoardHighscores, eventStats, nextEvent, isEventEnded } from '../lib/ranking';
 import { useNow } from '../components/ui';
 import { catColor } from '../lib/defaults';
 import { displayName, fmtDate, fmtTime, fmtDuration, parseDate } from '../lib/utils';
@@ -139,27 +139,29 @@ const Row = ({ k, v }) => <div className="flex justify-between gap-3 border-b bo
 
 function Worldcup({ pub }) {
   const c = pub.config;
-  const wc = useMemo(() => worldcupStandings(c, pub.players, pub.series), [pub, c]);
+  const wc = useMemo(() => worldcupStandings(c, pub.players, pub.series, pub.eventState), [pub, c]);
+  const done = c.events.filter((e) => isEventEnded(pub.eventState, e.id)).length;
   const [cat, setCat] = useState(c.categories[0]?.id);
   const rows = wc[cat] || [];
   return (
     <div className="space-y-3">
+      <div className="text-xs font-semibold uppercase text-amber-300">Stand nach {done} von {c.events.length} Events (nur abgeschlossene Events zählen)</div>
       <div className="flex gap-1">{c.categories.map((x) => <button key={x.id} onClick={() => setCat(x.id)} className={`flex-1 rounded-lg border px-2 py-2 text-xs font-bold uppercase ${cat === x.id ? 'border-amber-400 bg-amber-500/20 text-amber-300' : 'border-slate-700 text-slate-400'}`}>{x.name}</button>)}</div>
       <div className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-950/70">
-        <div className="grid gap-1 bg-slate-900 px-3 py-1.5 text-[11px] font-semibold uppercase text-slate-400" style={{ gridTemplateColumns: `28px 1fr repeat(${c.events.length}, 30px) 40px` }}>
+        <div className="grid gap-1 bg-slate-900 px-3 py-1.5 text-[11px] font-semibold uppercase text-slate-400" style={{ gridTemplateColumns: `28px 1fr repeat(${c.events.length}, 34px) 40px` }}>
           <span>#</span><span>Name</span>{c.events.map((e, i) => <span key={e.id} className="text-center">E{i + 1}</span>)}<span className="text-right">Tot.</span>
         </div>
         {rows.map((r) => (
-          <div key={r.player.id} className="grid items-center gap-1 border-b border-white/5 px-3 py-2 text-sm" style={{ gridTemplateColumns: `28px 1fr repeat(${c.events.length}, 30px) 40px` }}>
+          <div key={r.player.id} className="grid items-center gap-1 border-b border-white/5 px-3 py-2 text-sm" style={{ gridTemplateColumns: `28px 1fr repeat(${c.events.length}, 34px) 40px` }}>
             <span className="font-bold text-slate-300">{r.rank}</span>
             <span className="truncate font-semibold uppercase">{displayName(r.player, true)}</span>
-            {r.vals.map((v, i) => <span key={i} className={`text-center ${r.dropped[i] ? 'text-slate-600 line-through' : r.played[i] ? 'text-slate-200' : 'text-slate-700'}`}>{r.played[i] ? v : '–'}</span>)}
+            {r.vals.map((v, i) => <span key={i} className={`text-center ${r.dropped[i] ? 'text-slate-600 line-through' : r.played[i] ? 'text-slate-200' : 'text-slate-700'}`}>{r.played[i] ? v : '–'}{r.details[i]?.bonus ? <span className="text-amber-400">★</span> : null}</span>)}
             <span className="text-right font-bold text-amber-400">{r.total}</span>
           </div>
         ))}
         {!rows.length && <div className="p-4 text-center text-sm text-slate-400">Noch keine Worldcup-Punkte.</div>}
       </div>
-      <p className="text-xs text-slate-500">Punkte: {c.points.join(', ')}, danach {c.pointsRest} • +{c.bonusHighscore} Bonus Tages-Highscore (1 Brett) • {c.dropResults} Streichresultat (durchgestrichen).</p>
+      <p className="text-xs text-slate-500">Punkte: {c.points.join(', ')}, danach {c.pointsRest} • ★ = inkl. +{c.bonusHighscore} Bonus Tages-Highscore (1 Brett) • {c.dropResults} Streichresultat (durchgestrichen).</p>
     </div>
   );
 }

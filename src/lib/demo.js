@@ -69,5 +69,8 @@ export function generateDemo(config, seed = 2027) {
   const act = config.events[evIdx];
   d.series.push({ id: uid(), eventId: act.id, playerId: ranzo.id, b1: Math.min(148, max), b2: Math.min(142, max), b3: Math.min(142, max), total: Math.min(148, max) + 2 * Math.min(142, max), ts: parseDate(act.date, act.start).getTime() + 3.5 * 3600 * 1000 });
   d.series.sort((a, b) => a.ts - b.ts);
+  // Frühere Events gelten als abgeschlossen (zählen für den Worldcup)
+  d.eventState = { ...(d.eventState || {}) };
+  evs.slice(0, -1).forEach((ev) => { d.eventState[ev.id] = { ended: true, endedAt: parseDate(ev.date, ev.end).getTime() }; });
   return d;
 }

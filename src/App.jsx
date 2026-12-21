@@ -6,6 +6,7 @@ import Tv from './pages/Tv';
 import Players from './pages/Players';
 import Setup from './pages/Setup';
 import Live from './pages/Live';
+import QrPrint from './pages/QrPrint';
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="/players" element={<Players />} />
         <Route path="/setup" element={<Setup />} />
         <Route path="/live" element={<Live />} />
+        <Route path="/qr" element={<QrPrint />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toasts />

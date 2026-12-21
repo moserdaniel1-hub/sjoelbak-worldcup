@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaUrl } from '../../lib/media';
 import { slotMediaIds } from '../../lib/show';
-import { eventRanking, nextEvent, newsflash, tickerItems, records } from '../../lib/ranking';
+import { eventRanking, nextEvent, newsflash, tickerItems, records, worldcupStandings, wcCell, isEventEnded } from '../../lib/ranking';
 import { catColor } from '../../lib/defaults';
 import { displayName, fmtDate, fmtDuration, fmtMoney, parseDate } from '../../lib/utils';
 import { Crest, VenueLogo, LiveQr, StadiumBg } from './Brand';
@@ -219,6 +219,67 @@ export function EndedScreen({ data, now }) {
             <span className="text-[72px] font-extrabold tabular-nums">{fmtDuration(target - now)}</span>
             <span className="text-[40px] text-slate-200">{fmtDate(nx.date, true)} • {nx.start} Uhr</span>
           </>) : <span className="text-[52px] font-bold text-amber-400">Saisonende – bis zum nächsten Worldcup!</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Kompakter Name für enge Tabellen: „Nachname V.“ (anonyme Spieler bleiben „Spieler #Nr“) */
+const shortName = (p) => (p.first && p.consent !== false ? `${p.last} ${p.first[0]}.${p.dupMark ? ` ${p.dupMark}` : ''}` : displayName(p, true));
+
+/** Worldcup-Gesamtwertung nach Event-Ende: Top 10 je Kategorie, alle Events einzeln, ★ = inkl. Bonus */
+export function WorldcupScreen({ data }) {
+  const { config } = data;
+  const wc = useMemo(() => worldcupStandings(config, data.players, data.series, data.eventState), [data, config]);
+  const done = config.events.filter((e) => isEventEnded(data.eventState, e.id)).length;
+  const topN = config.topN || 10;
+  const cols = `40px minmax(0,1fr) repeat(${config.events.length}, 50px) 64px`;
+  return (
+    <div className="relative h-full w-full overflow-hidden text-white">
+      <StadiumBg />
+      <div className="relative flex h-full flex-col px-10 pb-8 pt-10">
+        <div className="flex items-center gap-8">
+          <Crest config={config} size={130} />
+          <div className="flex-1">
+            <div className="font-display text-[38px] font-bold uppercase text-amber-400">Nach {done} von {config.events.length} Events</div>
+            <div className="font-display text-[74px] font-extrabold uppercase leading-none">Worldcup-Stand {config.season}</div>
+          </div>
+          <div className="flex flex-col items-center rounded-2xl border-2 border-amber-500/70 bg-slate-950/70 p-3">
+            <LiveQr config={config} size={120} params={{ pdf: '1' }} />
+            <div className="mt-1 font-display text-[22px] font-bold uppercase text-amber-300">PDF & Live</div>
+          </div>
+        </div>
+        <div className="mt-6 grid min-h-0 flex-1 gap-6" style={{ gridTemplateColumns: `repeat(${config.categories.length}, minmax(0,1fr))` }}>
+          {config.categories.map((c) => {
+            const col = catColor(c); const rows = (wc[c.id] || []).slice(0, topN);
+            return (
+              <div key={c.id} className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-slate-950/75 ${col.frame}`}>
+                <div className={`px-5 py-2 font-display text-[34px] font-bold uppercase ${col.head}`}>{c.name}</div>
+                <div className="grid items-center gap-2 border-b border-white/15 bg-slate-900/80 px-4 py-1 font-display text-[22px] font-semibold uppercase text-slate-400" style={{ gridTemplateColumns: cols }}>
+                  <span>#</span><span>Name</span>
+                  {config.events.map((e, i) => <span key={e.id} className="text-center">E{i + 1}</span>)}
+                  <span className="text-right">Total</span>
+                </div>
+                {rows.map((r, idx) => (
+                  <div key={r.player.id} className={`grid flex-1 items-center gap-2 border-b border-white/10 px-4 font-display uppercase ${idx === 0 ? col.leader : ''}`} style={{ gridTemplateColumns: cols, maxHeight: 76 }}>
+                    <span className="text-[32px] font-bold text-slate-300">{idx === 0 ? '👑' : r.rank}</span>
+                    <span className="truncate text-[28px] font-bold">{shortName(r.player)}</span>
+                    {r.vals.map((v, i) => (
+                      <span key={i} className={`text-center text-[24px] tabular-nums ${r.dropped[i] ? 'text-slate-500 line-through' : r.played[i] ? 'text-slate-100' : 'text-slate-600'}`}>
+                        {wcCell(r, i).replace('★', '')}{r.details[i]?.bonus ? <span className="text-amber-400">★</span> : null}
+                      </span>
+                    ))}
+                    <span className="text-right text-[36px] font-extrabold tabular-nums text-amber-400">{r.total}</span>
+                  </div>
+                ))}
+                {!rows.length && <div className="p-6 font-display text-[30px] text-slate-400">Noch keine Worldcup-Punkte</div>}
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-4 text-center font-display text-[24px] uppercase text-slate-300">
+          Punkte {config.points.join(' · ')}, danach {config.pointsRest} • <span className="text-amber-400">★ = +{config.bonusHighscore} Bonus Tages-Highscore</span> • durchgestrichen = Streichresultat ({config.dropResults})
         </div>
       </div>
     </div>

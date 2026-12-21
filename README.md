@@ -24,6 +24,7 @@ npm run lan        # Build + Mini-Server für den WLAN-Betrieb ohne Internet (Po
 | `#/players` | Spieler-Stammdaten, Suche, Kategorie-Filter, Excel (.xlsx) & CSV |
 | `#/setup`   | Branding & Termine, Regeln & Kategorien, Medien, Show-Ablauf, Backup/PDF/Sync, Turniere & Testlauf |
 | `#/live`    | Handy-Ansicht: Kategorien, Highscores, Worldcup, PDF-Download (`?src=` = öffentlicher JSON-Snapshot) |
+| `#/qr`      | QR-Code für die Live-Resultate drucken: A4-Plakat, 4 Tischkarten oder 8 Flyer pro Blatt (Link aus Setup → Sync) |
 
 ## Architektur
 
@@ -34,10 +35,16 @@ npm run lan        # Build + Mini-Server für den WLAN-Betrieb ohne Internet (Po
   das Intervall neu.
 - `src/lib/ranking.js` – Tagesrangliste (beste Serie zählt, Re-Buys), Tie-Breaker (höchstes Brett → früheres Brett →
   zweithöchstes Brett → früher gespielt), Variante A (12,10,8,7,6,5,4,3,2, danach 1 + 1 Bonus Tages-Einzelbrett-Highscore),
-  Streichresultat, Rekorde 1 Brett / 3 Bretter, regelbasierter „KI-Newsflash“ und Ticker.
+  Streichresultat (es zählen nur mit „Event beenden“ abgeschlossene Events, ★ = Event inkl. Bonus), Rekorde 1 Brett / 3 Bretter, regelbasierter „KI-Newsflash“ und Ticker.
 - `src/lib/media.js` – Logos/Videos als Blobs in IndexedDB (offline). Fehlende Medien → gebrandete Fallback-Screens.
 - Event-Trennung: Serien, Kasse und Tagesrekorde hängen an `eventId`; Spieler-Stammdaten gelten für alle Events.
 - Datenschutz: TV und /live zeigen nie Kontaktdaten; ohne Einwilligung erscheint „Spieler #Nr“.
+
+## Event-Ende
+
+„🏁 Event beenden“ im Admin: Der TV wechselt alle 20 Sekunden zwischen **Tagessieger** (Top 3 + Countdown) und
+**Worldcup-Stand** (Top 10 je Kategorie, alle Events einzeln, ★ = inkl. Bonuspunkt, durchgestrichen = Streichresultat).
+Im Admin erscheint „📄 PDF herunterladen“; Gäste holen PDF und Live-Ansicht über den QR-Code.
 
 ## Betrieb mit iPad + TV
 
