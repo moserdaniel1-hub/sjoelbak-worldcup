@@ -6,7 +6,8 @@ import { storeMediaFile, deleteMediaFile, useMediaUrl } from '../lib/media';
 import { exportJson, parseJsonBackup, exportResultsPdf, publicSnapshot } from '../lib/exporters';
 import { generateDemo } from '../lib/demo';
 import { BLOCK_TYPES, CATEGORY_COLORS, catColor } from '../lib/defaults';
-import { activePlaylist, blockDuration } from '../lib/show';
+import { activePlaylist, blockDuration, slotMediaIds, activeIntroSlot } from '../lib/show';
+import { IntroSwitch } from '../components/admin/IntroSwitch';
 import { liveUrl, qrIsLocalOnly } from '../lib/links';
 import { uid, fmtTime, fmtDate, copyText } from '../lib/utils';
 import { Btn, Card, Field, Modal, NavTabs, PageHeader, Toggle, toast } from '../components/ui';
@@ -234,7 +235,7 @@ function SlotEditor({ state, title, slotKey, multiple, hint, keyNr, extraIdx }) 
     const stillUsed = Object.values(c.slots).some((a) => a.includes(id) && a !== ids) || c.extraKeys.some((k) => k.mediaIds.includes(id) && k.mediaIds !== ids);
     if (!stillUsed) { cfg((x) => { x.media = x.media.filter((m) => m.id !== id); }); await deleteMediaFile(id); }
   };
-  const block = { kind: extraIdx != null ? 'extra' : slotKey, ref: extraIdx != null ? c.extraKeys[extraIdx].id : undefined, duration: c.show.playlist.find((b) => b.kind === slotKey)?.duration || 15 };
+  const block = { kind: extraIdx != null ? 'extra' : slotKey === 'intro' ? 'intro1' : slotKey, ref: extraIdx != null ? c.extraKeys[extraIdx].id : undefined, duration: c.show.playlist.find((b) => b.kind === slotKey)?.duration || c.show.playlist.find((b) => b.kind === 'intro' && slotKey === 'intro2')?.duration || 15 };
   return (
     <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -273,7 +274,13 @@ function MediaTab({ state }) {
       <Card title="Medien-Mapping auf TV-Schnellwahl-Tasten" accent right={<span className="text-sm text-slate-400">{c.media.length} Dateien • {(total / 1048576).toFixed(1)} MB lokal gespeichert</span>}>
         <p className="mb-4 text-sm text-slate-400">Alles optional und jederzeit austauschbar. Fehlt eine Datei, zeigt das TV automatisch einen gebrandeten Platzhalter-Screen. Videos werden in der IndexedDB dieses Geräts gespeichert (offline verfügbar). Empfehlung: MP4 (H.264), 1080p, max. ~100 MB pro Clip.</p>
         <div className="grid gap-4 xl:grid-cols-2">
-          <SlotEditor state={state} title="Intro-Video" slotKey="intro" keyNr={1} hint="z. B. champions_intro.mp4 – eigener Champions-League-Style-Clip" />
+          <div className="space-y-3 xl:col-span-2">
+            <IntroSwitch c={c} />
+            <div className="grid gap-4 xl:grid-cols-2">
+              <SlotEditor state={state} title="Intro-Video 1" slotKey="intro" keyNr={activeIntroSlot(c) === 'intro2' ? null : 1} hint="z. B. champions_intro.mp4 – eigener Champions-League-Style-Clip" />
+              <SlotEditor state={state} title="Intro-Video 2" slotKey="intro2" keyNr={activeIntroSlot(c) === 'intro2' ? 1 : null} hint="Alternatives Intro – im Admin oder hier mit „Aktives Intro“ umschalten" />
+            </div>
+          </div>
           <SlotEditor state={state} title={`Werbung 1: ${c.venueName}`} slotKey="ad1" keyNr={2} hint="Spot oder Flyer des Gastgebers" />
           <SlotEditor state={state} title="Werbung 2: Sponsoren (Slideshow)" slotKey="ad2" keyNr={3} multiple hint="Mehrere Bilder/Clips → automatische Rotation" />
           <SlotEditor state={state} title="Sponsoren-Banner (Logo-Wand)" slotKey="sponsors" keyNr={4} multiple hint="Mehrere Logos → Raster mit allen Sponsoren" />
@@ -320,6 +327,7 @@ function ShowTab({ state }) {
       <div className="space-y-6">
         <Card title="Warm-up / Leere Rangliste" accent>
           <div className="space-y-4">
+            <IntroSwitch c={c} />
             <Toggle checked={s.warmupWhenEmpty} onChange={(v) => setShow((x) => { x.warmupWhenEmpty = v; })} label="Intro-Loop, solange 0 Resultate vorliegen" hint="Auf /tv läuft automatisch die Playlist in Schleife mit Hinweis „Gleich starten die ersten Resultate“." />
             <Toggle checked={s.autoSwitchOnFirstResult} onChange={(v) => setShow((x) => { x.autoSwitchOnFirstResult = v; })} label="Automatisch auf Live-Rangliste wechseln beim 1. gespeicherten Resultat" hint="Aus: Loop läuft weiter, bis im Admin „Live-Rangliste“ gedrückt wird." />
             <Toggle checked={state.tv.warmupManual} onChange={(v) => mutate((d) => { d.tv.warmupManual = v; d.tv.override = null; d.tv.anchor = Date.now(); })} label="Warm-up jetzt manuell erzwingen" />
@@ -353,7 +361,7 @@ function ShowTab({ state }) {
               <span className="cursor-grab px-2 text-xl text-slate-500" title="Ziehen zum Sortieren">⋮⋮</span>
               <span className="w-6 text-center text-sm text-slate-500">{i + 1}</span>
               <span className="flex-1 font-semibold">{blockLabel(b)}</span>
-              {b.kind === 'info' || !(c.slots[b.kind]?.length === 1 && c.media.find((m) => m.id === c.slots[b.kind][0])?.kind === 'video')
+              {b.kind === 'info' || !(slotMediaIds(c, b).length === 1 && c.media.find((m) => m.id === slotMediaIds(c, b)[0])?.kind === 'video')
                 ? <input className="input !w-20 !py-1.5" type="number" min="3" value={b.duration} onChange={(e) => setShow((x) => { x.playlist[i].duration = Math.max(3, Number(e.target.value)); })} />
                 : <span className="w-20 text-center text-xs text-slate-400">Video-<br />länge</span>}
               <span className="text-xs text-slate-500">Sek.</span>

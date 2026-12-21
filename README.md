@@ -49,6 +49,12 @@ npm run lan        # Build + Mini-Server für den WLAN-Betrieb ohne Internet (Po
   (eigenes Bild, „Ohne Bild“, Abdunklung in %).
 - Kategorie-Farben: Männer Gold, Frauen Rot/Rose, Jugend U16 Cyan (Setup → Regeln & Kategorien).
 
+## Zwei Intros
+
+Setup → Videos & Werbung: **Intro-Video 1** und **Intro-Video 2** hochladen. Mit „Aktives Intro: 1 | 2“ (Admin bei der
+TV-Steuerung oder Setup) wird umgeschaltet; das aktive Intro läuft auf der Intro-Taste, im Warm-up-Loop und bei Intervall-Einblendungen.
+Für beide abwechselnd: im Show-Ablauf zusätzlich den Block „Intro-Video 2 (fest)“ einfügen.
+
 ## Event-Ende
 
 „🏁 Event beenden“ im Admin: Der TV wechselt alle 20 Sekunden zwischen **Tagessieger** (Top 3 + Countdown) und
