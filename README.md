@@ -70,6 +70,13 @@ Im Admin erscheint „📄 PDF herunterladen“; Gäste holen PDF und Live-Ansic
 3. **Zwei Geräte im selben WLAN:** `npm run lan` auf einem Laptop, iPad öffnet `http://<laptop-ip>:8080`,
    Setup → Sync → „LAN-Server“. TV-Gerät und Gäste-Handys lesen über denselben Laptop.
 
+## Geräte-Sync (iPhone ↔ iPad)
+Setup → „Backup, PDF & Sync“ → **Geräte-Sync**:
+1. Auf dem Gerät mit dem aktuellen Stand „Geräte-Sync einschalten“ (nutzt das Supabase-Projekt aus dem Live-Online-Sync) → Kopplungscode kopieren.
+2. Auf dem zweiten Gerät „Mit anderem Gerät verbinden“ → Code einfügen. Das Gerät übernimmt den Stand (vorher automatisches Backup).
+
+Danach gleichen sich alle Geräte alle 15 Sek. und nach jeder Änderung ab – Einstellungen, Termine, Spieler, Serien, Event-Status und Medien (max. 50 MB pro Datei). Abgleich pro Datensatz (neuere Änderung gewinnt, Löschungen werden mitgeführt), daher können beide Geräte gleichzeitig erfassen. Der Stand liegt **AES-verschlüsselt** unter `live/sync/<id>/` – ohne Kopplungscode unlesbar. Testlauf, Undo und TV-Steuerung bleiben pro Gerät. Falls Supabase das Speichern verweigert, zeigt die App das nötige SQL für die Bucket-Richtlinie an.
+
 ## Testlauf
 
 Dashboard → „Testlauf starten“: isolierter Datensatz mit ~48 Schweizer Demo-Spielern (inkl. Namensgleichem und
