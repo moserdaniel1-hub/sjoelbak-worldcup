@@ -6,6 +6,7 @@ import { generateDemo } from '../lib/demo';
 import { fmtDate, fmtMoney, fmtTime } from '../lib/utils';
 import { Btn, Badge, toast, useNow } from '../components/ui';
 import { Crest } from '../components/tv/Brand';
+import { useDeviceSync } from '../components/admin/DeviceSyncCard';
 
 const TILES = [
   { to: '/admin', icon: '🎯', title: 'Resultate eingeben & TV steuern', sub: 'Schnelleingabe, Split-Modus, Kurzwahltasten', cls: 'from-emerald-500/25 border-emerald-500/60' },
@@ -64,6 +65,7 @@ export default function Dashboard() {
           <Badge className="border-emerald-600/60 bg-emerald-600/10 text-emerald-200">💰 Kasse {fmtMoney(st.cash, config.currency)}</Badge>
           <Badge className="border-slate-600 bg-slate-800 text-slate-200">💾 Auto-Backup: {bk.lastBackupAt ? fmtTime(bk.lastBackupAt) : 'noch keins'}{!bk.idbOk && ' (localStorage)'}</Badge>
           <Badge className={live ? 'border-cyan-500/60 bg-cyan-500/10 text-cyan-300' : 'border-slate-500 bg-slate-800 text-slate-300'}>{config.sync.mode === 'live' ? '☁ Live-Online-Sync' : config.sync.mode === 'lan' ? '📶 LAN-Sync (WLAN)' : '⛁ Offline / Lokal'}</Badge>
+          <DeviceSyncChip />
           <Badge className={config.show.autoEnabled ? 'border-amber-500/60 bg-amber-500/10 text-amber-300' : 'border-slate-500 bg-slate-800 text-slate-300'}>{config.show.autoEnabled ? `🔁 Auto-Loop aktiv (${config.show.intervalMin} min)` : '✋ Show: Manuell'}</Badge>
           <Badge className="border-slate-600 bg-slate-800 text-slate-300">📺 TV: {tv.screen === 'live' ? 'Rangliste' : tv.warmup ? 'Warm-up' : tv.screen}</Badge>
           <div className="ml-auto">
@@ -94,8 +96,16 @@ export default function Dashboard() {
           <Link to="/setup?tab=backup" className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 hover:bg-slate-800">💾 <b className="text-slate-200">Backup & PDF</b><br />JSON-Export/Import, PDF-Rangliste</Link>
           <Link to="/setup?tab=tenants" className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 hover:bg-slate-800">🏟 <b className="text-slate-200">Turniere / Mandanten</b><br />Neues Turnier anlegen oder wechseln</Link>
         </div>
-        <p className="mt-8 text-center text-xs text-slate-600">Offline-First • Daten bleiben auf diesem Gerät (IndexedDB) • {meta.tenants.find((t) => t.id === meta.activeTenant)?.name}</p>
+        <p className="mt-8 text-center text-xs text-slate-600">Offline-First • {meta.tenants.find((t) => t.id === meta.activeTenant)?.name} • Version {__APP_VERSION__}</p>
       </div>
     </div>
   );
+}
+
+function DeviceSyncChip() {
+  const st = useDeviceSync();
+  const cls = !st.enabled ? 'border-red-500/70 bg-red-500/10 text-red-300'
+    : st.error ? 'border-red-500/70 bg-red-500/15 text-red-300' : 'border-emerald-500/60 bg-emerald-500/10 text-emerald-300';
+  const txt = !st.enabled ? '⇄ Geräte-Sync: AUS' : st.error ? '⇄ Geräte-Sync: FEHLER' : st.lastSyncAt ? `⇄ Geräte-Sync ✓ ${fmtTime(st.lastSyncAt)}` : '⇄ Geräte-Sync …';
+  return <Link to="/setup?tab=backup" title={st.error || ''}><Badge className={cls}>{txt}</Badge></Link>;
 }

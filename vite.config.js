@@ -4,8 +4,12 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // base: './' → App läuft auch aus einem Unterordner / von einem USB-Stick-Webserver
+const stamp = new Date();
+const APP_VERSION = `${stamp.getUTCFullYear()}.${String(stamp.getUTCMonth() + 1).padStart(2, '0')}.${String(stamp.getUTCDate()).padStart(2, '0')}-${String(stamp.getUTCHours()).padStart(2, '0')}${String(stamp.getUTCMinutes()).padStart(2, '0')}`;
+
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     react(),
     tailwindcss(),
