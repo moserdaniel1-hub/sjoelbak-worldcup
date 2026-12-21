@@ -13,6 +13,10 @@ export default function TvScreen({ state, now, muted = false, className = '' }) 
   const r = resolveTv(state, now);
   const { config } = state;
 
+  // Warm-up-Hinweis nicht über Intro, Werbung, Sponsoren oder Zusatz-Clips legen (nur Info-Slide / leerer Warm-up)
+  const mediaBlock = r.screen === 'block' && r.block?.kind !== 'info';
+  const showWarmupHint = r.warmup && !mediaBlock;
+
   let content;
   if (r.screen === 'live') content = <LiveBoard data={data} now={now} />;
   else if (r.screen === 'pause') content = <PauseScreen data={data} now={now} />;
@@ -30,7 +34,7 @@ export default function TvScreen({ state, now, muted = false, className = '' }) 
     <Stage className={`bg-black ${className}`}>
       <div className="relative h-[1080px] w-[1920px] overflow-hidden">
         {content}
-        {r.warmup && (
+        {showWarmupHint && (
           <div className="absolute bottom-10 left-1/2 flex -translate-x-1/2 items-center gap-6 rounded-2xl border border-white/20 bg-slate-950/80 py-3 pl-8 pr-3 backdrop-blur">
             <span className="live-dot h-4 w-4 rounded-full bg-red-500" />
             <span className="whitespace-nowrap font-display text-[34px] font-semibold uppercase text-white">Gleich starten die ersten Resultate – <span className="text-amber-400">QR-Code für Live-Ansicht</span></span>
