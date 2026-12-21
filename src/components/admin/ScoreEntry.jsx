@@ -84,7 +84,7 @@ export default function ScoreEntry({ state, player, compact = false, onSaved }) 
   const doDelete = (s) => { if (confirm(`Serie ${s.b1}/${s.b2}/${s.b3} = ${s.total} Pkt. löschen?`)) { deleteSeries(s.id); if (editId === s.id) reset(); toast('Serie gelöscht', 'warn'); } };
   const doUndo = () => { const l = undo(); toast(l ? `↶ Rückgängig: ${l}` : 'Nichts rückgängig zu machen', l ? 'ok' : 'warn'); reset(); };
 
-  const keyCls = `rounded-xl border border-slate-600 bg-gradient-to-b from-slate-700 to-slate-800 font-display font-bold text-white shadow active:scale-95 active:bg-slate-600 ${compact ? 'h-12 text-2xl' : 'h-16 text-3xl'}`;
+  const keyCls = `bc-btn bc-slate !border-[#e8c46a]/40 ${compact ? 'h-12 text-2xl' : 'h-16 text-3xl'}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -98,19 +98,19 @@ export default function ScoreEntry({ state, player, compact = false, onSaved }) 
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex flex-col gap-1">
             <select value={boards[i]} onChange={(e) => setBoard(i, Number(e.target.value))}
-              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-sm font-semibold text-slate-300">
+              className="rounded-md border border-[#e8c46a]/30 bg-[#0b1730] px-2 py-1 text-center font-display text-base font-bold uppercase text-slate-200">
               {[1, 2, 3].map((b) => <option key={b} value={b}>Brett {b}</option>)}
             </select>
             <button onClick={() => setActive(i)}
-              className={`flex items-center justify-center rounded-xl border-2 font-display font-extrabold tabular-nums transition ${compact ? 'h-16 text-4xl' : 'h-24 text-6xl'} ${active === i ? 'border-amber-400 bg-slate-950 text-amber-300 shadow-[0_0_24px_rgba(245,158,11,.35)]' : 'border-slate-700 bg-slate-950/70 text-white'}`}>
+              className={`bc-well flex items-center justify-center rounded-xl font-display font-extrabold tabular-nums transition ${compact ? 'h-16 text-4xl' : 'h-24 text-6xl'} ${active === i ? 'bc-well-on text-[#f3cf6d] [text-shadow:0_0_14px_rgba(243,207,109,.5)]' : 'text-[#f3cf6d]/90'}`}>
               {vals[i] === '' ? <span className="text-slate-600">–</span> : vals[i]}
             </button>
             <span className="text-center text-xs text-slate-500">max. {max} Pkt.</span>
           </div>
         ))}
       </div>
-      <div className={`flex items-center justify-center rounded-xl border border-amber-500/50 bg-amber-500/10 font-display font-bold uppercase ${compact ? 'py-2 text-2xl' : 'py-3 text-3xl'}`}>
-        Total diese Serie:&nbsp;<span className="text-amber-400">{total} Pkt.</span>
+      <div className={`bc-glass flex items-center justify-center rounded-xl !bg-gradient-to-b from-[#5a4416]/80 to-[#2a1f08]/90 font-display font-bold uppercase ${compact ? 'py-2 text-2xl' : 'py-3 text-3xl'}`}>
+        Total diese Serie:&nbsp;<span className="bc-gold-text">{total} Pkt.</span>
       </div>
       {errors.length > 0 && <ul className="rounded-lg border border-red-500/60 bg-red-500/10 px-3 py-2 text-sm text-red-200">{errors.map((e) => <li key={e}>⚠ {e}</li>)}</ul>}
       <div className="grid grid-cols-4 gap-2">
@@ -128,8 +128,8 @@ export default function ScoreEntry({ state, player, compact = false, onSaved }) 
         </div>
       </div>
       <Btn variant="green" size={compact ? 'lg' : 'xl'} onClick={submit} disabled={!player || ended} className="w-full flex-col !gap-0 uppercase">
-        <span>✓ {editId ? 'Änderung speichern' : 'Resultat speichern'} (Enter)</span>
-        {!compact && player && <span className="text-sm font-normal normal-case opacity-90">Speichert die Serie für #{player.nr} {displayName(player)} • aktualisiert TV-Rangliste sofort</span>}
+        <span className="flex items-center gap-2"><span className="bc-ico">✔</span>{editId ? 'Änderung speichern' : 'Resultat speichern'} (Enter)</span>
+        {!compact && player && <span className="bc-sub">Speichert die Serie für #{player.nr} {displayName(player)} • aktualisiert TV-Rangliste sofort</span>}
       </Btn>
       <div className="grid grid-cols-2 gap-2">
         <Btn variant="dark" size="sm" onClick={doUndo} disabled={!data.undo.length}>↶ Letzte Eingabe rückgängig</Btn>

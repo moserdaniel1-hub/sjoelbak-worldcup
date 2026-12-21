@@ -2,37 +2,37 @@ import { uid } from './utils';
 
 export const CATEGORY_COLORS = {
   gold: {
-    head: 'bg-gradient-to-r from-amber-300 via-amber-400 to-amber-600 text-slate-900',
-    frame: 'border-amber-400/80 shadow-[0_0_40px_rgba(245,158,11,.25)]',
-    leader: 'bg-gradient-to-r from-amber-500/50 via-amber-600/30 to-transparent',
+    head: 'bc-head bc-head-gold',
+    frame: 'bc-frame bc-frame-gold',
+    leader: 'bc-row-lead',
     chip: 'bg-amber-500/15 text-amber-300 border-amber-500/50',
     dot: 'bg-amber-400', text: 'text-amber-300',
   },
   red: {
-    head: 'bg-gradient-to-r from-red-600 via-red-700 to-red-900 text-white',
-    frame: 'border-red-500/80 shadow-[0_0_40px_rgba(220,38,38,.25)]',
-    leader: 'bg-gradient-to-r from-red-600/50 via-red-700/30 to-transparent',
+    head: 'bc-head bc-head-red',
+    frame: 'bc-frame bc-frame-red',
+    leader: 'bc-row-lead bc-lead-red',
     chip: 'bg-red-500/15 text-red-300 border-red-500/50',
     dot: 'bg-red-500', text: 'text-red-300',
   },
   cyan: {
-    head: 'bg-gradient-to-r from-cyan-500 via-cyan-600 to-sky-800 text-white',
-    frame: 'border-cyan-400/80 shadow-[0_0_40px_rgba(6,182,212,.25)]',
-    leader: 'bg-gradient-to-r from-cyan-500/50 via-cyan-600/30 to-transparent',
+    head: 'bc-head bc-head-cyan',
+    frame: 'bc-frame bc-frame-cyan',
+    leader: 'bc-row-lead bc-lead-cyan',
     chip: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/50',
     dot: 'bg-cyan-400', text: 'text-cyan-300',
   },
   green: {
-    head: 'bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-800 text-white',
-    frame: 'border-emerald-400/80 shadow-[0_0_40px_rgba(16,185,129,.25)]',
-    leader: 'bg-gradient-to-r from-emerald-500/50 via-emerald-600/30 to-transparent',
+    head: 'bc-head bc-head-green',
+    frame: 'bc-frame bc-frame-green',
+    leader: 'bc-row-lead bc-lead-green',
     chip: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/50',
     dot: 'bg-emerald-400', text: 'text-emerald-300',
   },
   violet: {
-    head: 'bg-gradient-to-r from-violet-500 via-violet-600 to-violet-800 text-white',
-    frame: 'border-violet-400/80 shadow-[0_0_40px_rgba(139,92,246,.25)]',
-    leader: 'bg-gradient-to-r from-violet-500/50 via-violet-600/30 to-transparent',
+    head: 'bc-head bc-head-violet',
+    frame: 'bc-frame bc-frame-violet',
+    leader: 'bc-row-lead bc-lead-violet',
     chip: 'bg-violet-500/15 text-violet-300 border-violet-500/50',
     dot: 'bg-violet-400', text: 'text-violet-300',
   },
@@ -66,6 +66,9 @@ export const defaultConfig = () => ({
   website: 'kaeptnholger.ch',
   logoId: null,
   venueLogoId: null,
+  bgImageId: null, // eigenes Hintergrundbild (sonst Stadion-Motiv)
+  bgMode: 'image', // 'image' = Stadion-/Sjoelbak-Motiv, 'css' = schlichter Verlauf
+  bgDim: 45, // Abdunklung in %
   events: [
     { id: 'e1', name: 'Event 1', date: '2027-01-31', start: '14:00', end: '18:00' },
     { id: 'e2', name: 'Event 2', date: '2027-05-30', start: '14:00', end: '18:00' },

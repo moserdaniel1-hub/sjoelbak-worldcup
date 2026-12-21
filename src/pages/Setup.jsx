@@ -10,7 +10,7 @@ import { activePlaylist, blockDuration } from '../lib/show';
 import { liveUrl, qrIsLocalOnly } from '../lib/links';
 import { uid, fmtTime, fmtDate, copyText } from '../lib/utils';
 import { Btn, Card, Field, Modal, NavTabs, PageHeader, Toggle, toast } from '../components/ui';
-import { LiveQr } from '../components/tv/Brand';
+import { LiveQr, useBgUrl } from '../components/tv/Brand';
 
 const TABS = [
   { id: 'branding', label: 'Branding & Termine' },
@@ -52,6 +52,33 @@ export default function Setup() {
 }
 
 // ---------------------------------------------------------------- Branding
+/** Hintergrund für TV & Handy: Stadion-Motiv, eigenes Bild oder schlichter Verlauf + Abdunklung */
+function BackgroundSetting({ c }) {
+  const url = useBgUrl(c);
+  return (
+    <div className="space-y-3 rounded-xl border-2 border-dashed border-slate-600 bg-slate-900/50 p-3">
+      <div className="flex items-center gap-4">
+        <div className="relative h-20 w-36 shrink-0 overflow-hidden rounded-lg bg-[#071029]">
+          {url && <img src={url} className="h-full w-full object-cover object-top" />}
+          <div className="absolute inset-0" style={{ background: `rgba(4,10,26,${(c.bgDim ?? 45) / 100})` }} />
+        </div>
+        <div className="flex-1">
+          <div className="font-semibold">Hintergrund TV & Handy</div>
+          <div className="text-sm text-slate-400">{c.bgMode === 'css' ? 'Schlichter Verlauf (ohne Bild)' : c.bgImageId ? '✓ Eigenes Bild' : 'Stadion-/Sjoelbak-Motiv (Standard)'}</div>
+        </div>
+        <select className="input !w-auto" value={c.bgMode || 'image'} onChange={(e) => cfg((x) => { x.bgMode = e.target.value; })}>
+          <option value="image">Bild</option><option value="css">Ohne Bild</option>
+        </select>
+      </div>
+      {c.bgMode !== 'css' && <ImageUpload label="Eigenes Hintergrundbild (optional, Querformat)" mediaId={c.bgImageId} hint="Leer = Stadion-Motiv" onChange={(id) => cfg((x) => { x.bgImageId = id; })} />}
+      <label className="flex items-center gap-3 text-sm text-slate-300">Abdunklung
+        <input type="range" min="0" max="85" step="5" value={c.bgDim ?? 45} onChange={(e) => cfg((x) => { x.bgDim = Number(e.target.value); })} className="flex-1 accent-amber-500" />
+        <span className="w-10 text-right font-mono">{c.bgDim ?? 45}%</span>
+      </label>
+    </div>
+  );
+}
+
 function ImageUpload({ label, mediaId, onChange, hint }) {
   const url = useMediaUrl(mediaId);
   const ref = useRef();
@@ -60,7 +87,7 @@ function ImageUpload({ label, mediaId, onChange, hint }) {
     const m = await storeMediaFile(file);
     cfg((c) => { c.media.push(m); });
     onChange(m.id);
-    toast('Logo hochgeladen');
+    toast('Bild hochgeladen');
   };
   return (
     <div className="flex items-center gap-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-900/50 p-3">
@@ -93,6 +120,7 @@ function Branding({ state }) {
           <div className="space-y-3 sm:col-span-2">
             <ImageUpload label="Turnier-Logo / Wappen (PNG/JPG/SVG)" mediaId={c.logoId} hint="Optional – sonst generiertes Wappen" onChange={(id) => cfg((x) => { x.logoId = id; })} />
             <ImageUpload label="Logo Gastgeber (z. B. Käpt'n Holger)" mediaId={c.venueLogoId} hint="Optional – sonst Text-Logo" onChange={(id) => cfg((x) => { x.venueLogoId = id; })} />
+            <BackgroundSetting c={c} />
           </div>
           <Field label="Zusätzliche Ticker-Meldungen (eine pro Zeile)" className="sm:col-span-2">
             <textarea className="input min-h-24" value={c.tickerExtra} onChange={(e) => cfg((x) => { x.tickerExtra = e.target.value; })} placeholder={'Happy Hour bis 17 Uhr\nDanke an Sponsor XY'} />
