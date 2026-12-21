@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { Link } from 'react-router-dom';
 
 const VARIANTS = {
-  green: 'bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-emerald-400/60 hover:from-emerald-400 shadow-[0_0_24px_rgba(16,185,129,.25)]',
-  gold: 'bg-gradient-to-b from-amber-400 to-amber-600 text-slate-900 border-amber-300/70 hover:from-amber-300',
+  green: 'bc-btn bc-green',
+  gold: 'bc-btn bc-gold',
   goldOutline: 'bg-amber-500/10 text-amber-300 border-amber-500/60 hover:bg-amber-500/20',
-  blue: 'bg-gradient-to-b from-blue-500 to-blue-700 text-white border-blue-400/60 hover:from-blue-400',
+  blue: 'bc-btn bc-blue',
   blueOutline: 'bg-blue-500/10 text-blue-300 border-blue-500/60 hover:bg-blue-500/20',
-  red: 'bg-gradient-to-b from-red-600 to-red-800 text-white border-red-400/60 hover:from-red-500',
+  red: 'bc-btn bc-red',
   redOutline: 'bg-red-500/10 text-red-300 border-red-500/60 hover:bg-red-500/20',
   cyan: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/60 hover:bg-cyan-500/20',
   violet: 'bg-violet-500/15 text-violet-200 border-violet-500/60 hover:bg-violet-500/25',

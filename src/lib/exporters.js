@@ -60,7 +60,8 @@ export function publicSnapshot(state) {
     config: { title: c.title, season: c.season, venueName: c.venueName, venueType: c.venueType, address: c.address, locationShort: c.locationShort,
       website: c.website, events: c.events, activeEventId: c.activeEventId, categories: c.categories, entryFee: c.entryFee, currency: c.currency,
       maxPerBoard: c.maxPerBoard, topN: c.topN, points: c.points, pointsRest: c.pointsRest, bonusHighscore: c.bonusHighscore, dropResults: c.dropResults,
-      show: { newsText: c.show.newsText }, tickerExtra: c.tickerExtra },
+      show: { newsText: c.show.newsText }, tickerExtra: c.tickerExtra,
+      logoId: c.logoId, bgImageId: c.bgImageId, bgMode: c.bgMode, bgDim: c.bgDim },
     players: d.players.map((p) => p.consent === false
       ? { id: p.id, nr: p.nr, first: '', last: `Spieler #${p.nr}`, category: p.category, dupMark: '', consent: true }
       : { id: p.id, nr: p.nr, first: p.first, last: p.last, category: p.category, dupMark: p.dupMark || '', consent: true }),

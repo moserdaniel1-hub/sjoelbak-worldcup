@@ -3,8 +3,8 @@ import { useMediaUrl } from '../../lib/media';
 import { slotMediaIds } from '../../lib/show';
 import { eventRanking, nextEvent, newsflash, tickerItems, records, worldcupStandings, wcCell, isEventEnded } from '../../lib/ranking';
 import { catColor } from '../../lib/defaults';
-import { displayName, fmtDate, fmtDuration, fmtMoney, parseDate } from '../../lib/utils';
-import { Crest, VenueLogo, LiveQr, StadiumBg } from './Brand';
+import { displayName, fmtDate, fmtMoney, parseDate } from '../../lib/utils';
+import { Crest, VenueLogo, LiveQr, StadiumBg, FlipCountdown } from './Brand';
 import { Ticker } from './LiveBoard';
 
 /** Einzelnes Medium (Video oder Bild) im Vollbild */
@@ -39,7 +39,7 @@ function Slideshow({ items, duration, startedAt, now, muted }) {
 function SponsorGrid({ items, config }) {
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
-      <StadiumBg />
+      <StadiumBg config={config} />
       <div className="relative flex h-full flex-col items-center justify-center gap-10 p-20">
         <h2 className="font-display text-[80px] font-extrabold uppercase tracking-wide text-amber-400">Danke an unsere Sponsoren</h2>
         <div className="grid w-full grid-cols-4 gap-8">
@@ -97,7 +97,7 @@ function VenueFallback({ config }) {
 function SponsorFallback({ config }) {
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
-      <StadiumBg />
+      <StadiumBg config={config} />
       <div className="relative flex h-full flex-col items-center justify-center gap-12">
         <h2 className="font-display text-[86px] font-extrabold uppercase text-amber-400">Sponsoren & Partner</h2>
         <div className="grid grid-cols-4 gap-8">
@@ -116,23 +116,23 @@ export function InfoSlide({ config, now }) {
   const target = nx ? parseDate(nx.date, nx.start).getTime() : null;
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
-      <StadiumBg />
+      <StadiumBg config={config} />
       <div className="relative grid h-full grid-cols-2 gap-14 p-20">
         <div className="flex flex-col justify-center">
           <Crest config={config} size={200} />
-          <div className="mt-8 font-display text-[40px] font-bold uppercase tracking-wide text-amber-400">Nächster Event</div>
+          <div className="bc-gold-text mt-8 font-display text-[40px] font-bold uppercase tracking-wide">Nächster Event</div>
           {nx ? (
             <>
               <div className="font-display text-[110px] font-extrabold uppercase leading-none">{nx.name}</div>
               <div className="mt-3 font-display text-[56px] font-bold uppercase">{fmtDate(nx.date, true)} • {nx.start}–{nx.end} Uhr</div>
-              <div className="mt-6 inline-block w-fit rounded-xl border-2 border-amber-500 bg-slate-950/70 px-6 py-3 font-display text-[52px] font-bold tabular-nums text-amber-300">noch {fmtDuration(target - now)}</div>
+              <FlipCountdown ms={target - now} className="mt-6 !justify-start text-[96px]" />
             </>
           ) : <div className="font-display text-[70px] font-bold uppercase">Saison-Finale!</div>}
           <div className="mt-8 font-display text-[36px] uppercase text-slate-300">{config.venueName} • {config.address}</div>
         </div>
         <div className="flex flex-col justify-center gap-6">
-          <div className="rounded-3xl border-2 border-amber-500/70 bg-slate-950/70 p-10">
-            <div className="font-display text-[52px] font-bold uppercase text-amber-400">So funktioniert's</div>
+          <div className="bc-glass rounded-3xl p-10">
+            <div className="bc-gold-text font-display text-[52px] font-bold uppercase">So funktioniert's</div>
             <ul className="mt-4 space-y-3 font-display text-[36px] text-slate-100">
               <li>🎯 3 Bretter pro Serie – max. {config.maxPerBoard} Pkt. pro Brett</li>
               <li>💰 1 Serie = {fmtMoney(config.entryFee, config.currency)} – beliebig viele Re-Buys</li>
@@ -142,7 +142,7 @@ export function InfoSlide({ config, now }) {
               <li>✂️ {config.dropResults} Streichresultat aus {config.events.length} Events</li>
             </ul>
           </div>
-          <div className="flex items-center gap-6 rounded-3xl border-2 border-cyan-500/60 bg-slate-950/70 p-6">
+          <div className="bc-glass flex items-center gap-6 rounded-3xl p-6">
             <LiveQr config={config} size={150} />
             <div className="font-display text-[40px] font-bold uppercase leading-tight">Live-Rangliste<br /><span className="text-cyan-300">aufs Handy scannen</span></div>
           </div>
@@ -157,17 +157,27 @@ export function PauseScreen({ data, now }) {
   const news = useMemo(() => newsflash(config, data.players, data.series, config.activeEventId, true), [data, config]);
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
-      <StadiumBg />
+      <StadiumBg config={config} />
       <div className="relative flex h-full flex-col items-center justify-center gap-10 px-24 pb-20 text-center">
         <Crest config={config} size={220} />
-        <div className="font-display text-[130px] font-extrabold uppercase leading-none text-amber-400 drop-shadow-[0_0_30px_rgba(245,158,11,.5)]">Pause</div>
+        <div className="bc-gold-text font-display text-[130px] font-extrabold uppercase leading-none">Pause</div>
         <div className="font-display text-[58px] font-bold uppercase">{config.show.pauseText}</div>
-        <div className="w-full rounded-2xl border-2 border-amber-500/70 bg-gradient-to-r from-red-950/95 via-red-900/80 to-red-950/95 p-8 text-left">
-          <div className="font-display text-[36px] font-bold uppercase text-amber-400">KI-Newsflash</div>
+        <div className="bc-glass w-full rounded-2xl !bg-gradient-to-r from-[#5c0b14]/95 via-[#8a1422]/85 to-[#5c0b14]/95 p-8 text-left">
+          <div className="bc-gold-text font-display text-[36px] font-bold uppercase">⚡ KI-Newsflash</div>
           {news.map((n, i) => <div key={i} className="mt-2 font-display text-[40px] font-semibold">{n}</div>)}
         </div>
       </div>
       <Ticker items={tickerItems(config, data.players, data.series, config.activeEventId, true)} label="NEWS" />
+    </div>
+  );
+}
+
+/** Rotes Banner-Band mit Goldkante (Broadcast-Schleife) */
+function Ribbon({ children, className = '' }) {
+  return (
+    <div className={`relative inline-flex items-center justify-center px-16 py-2 font-display font-bold uppercase text-[#fde9b0] ${className}`}>
+      <div className="absolute inset-0 border-2 border-[#e8c46a] bg-gradient-to-b from-[#d42a3a] via-[#9b1322] to-[#5e0812] shadow-[inset_0_1px_0_rgba(255,255,255,.45),0_6px_20px_rgba(0,0,0,.6),0_0_24px_rgba(220,38,38,.35)] [clip-path:polygon(28px_0,calc(100%-28px)_0,100%_50%,calc(100%-28px)_100%,28px_100%,0_50%)]" />
+      <span className="relative [text-shadow:0_2px_3px_rgba(0,0,0,.6)]">{children}</span>
     </div>
   );
 }
@@ -179,48 +189,80 @@ export function EndedScreen({ data, now }) {
   const rec = useMemo(() => records(config, data.players, data.series, config.activeEventId), [data, config]);
   const nx = nextEvent(config, now);
   const target = nx ? parseDate(nx.date, nx.start).getTime() : null;
+  const later = nx ? config.events.filter((e) => e.date > nx.date) : [];
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
-      <StadiumBg />
-      <div className="relative flex h-full flex-col px-16 pt-12">
-        <div className="flex items-center gap-8">
+      <StadiumBg config={config} />
+      <div className="relative flex h-full flex-col px-12 pt-8">
+        {/* Kopf */}
+        <div className="flex items-center gap-7">
+          <div className="flex h-[150px] w-[250px] shrink-0 items-center justify-center"><VenueLogo config={config} scale={0.85} /></div>
+          <div className="h-[130px] w-[2px] shrink-0 bg-gradient-to-b from-transparent via-[#e8c46a] to-transparent" />
           <Crest config={config} size={150} />
-          <div className="flex-1">
-            <div className="font-display text-[44px] font-bold uppercase text-amber-400">{ev?.name} beendet – Danke fürs Mitspielen!</div>
-            <div className="font-display text-[74px] font-extrabold uppercase leading-none">Die Tagessieger</div>
+          <div className="min-w-0 flex-1">
+            <div className="bc-gold-text truncate font-display text-[64px] font-extrabold uppercase leading-none">{config.title}</div>
+            <div className="mt-1 font-display text-[30px] font-bold uppercase text-[#e8c46a]">{config.venueName} • {config.locationShort}</div>
+            <div className="mt-3 inline-block rounded-lg border-2 border-[#f6dd96] bg-gradient-to-b from-[#f3d27a] via-[#d9a842] to-[#9c6c1c] px-8 py-1 font-display text-[32px] font-extrabold uppercase text-[#2a1a02] shadow-[inset_0_1px_0_rgba(255,255,255,.6),0_0_26px_rgba(232,196,106,.45)] [clip-path:polygon(14px_0,calc(100%-14px)_0,100%_50%,calc(100%-14px)_100%,14px_100%,0_50%)]">
+              {ev?.name} beendet • Danke fürs Mitspielen!
+            </div>
           </div>
-          <div className="flex flex-col items-center rounded-2xl border-2 border-amber-500/70 bg-slate-950/70 p-4">
-            <LiveQr config={config} size={150} params={{ pdf: '1' }} />
-            <div className="mt-2 font-display text-[24px] font-bold uppercase text-amber-300">Rangliste als PDF</div>
+          <div className="bc-glass shrink-0 rounded-2xl px-6 py-3 text-center font-display uppercase">
+            <div className="bc-gold-text text-[34px] font-extrabold leading-tight">World-Cup {config.season}</div>
+            <div className="text-[24px] text-slate-200">• {ev?.name} abgeschlossen</div>
           </div>
         </div>
-        <div className="mt-10 grid flex-1 gap-8" style={{ gridTemplateColumns: `repeat(${config.categories.length}, minmax(0,1fr))` }}>
-          {config.categories.map((c) => {
-            const col = catColor(c); const rows = (rk[c.id] || []).slice(0, 3);
-            return (
-              <div key={c.id} className={`overflow-hidden rounded-2xl border-2 bg-slate-950/75 ${col.frame}`}>
-                <div className={`px-6 py-3 font-display text-[36px] font-bold uppercase ${col.head}`}>{c.name}</div>
-                {rows.map((r, i) => (
-                  <div key={r.player.id} className={`flex items-center gap-4 border-b border-white/10 px-6 py-4 font-display uppercase ${i === 0 ? col.leader : ''}`}>
-                    <span className="w-14 text-[54px]">{['🥇', '🥈', '🥉'][i]}</span>
-                    <span className="flex-1 truncate text-[38px] font-bold">{displayName(r.player, true)}</span>
-                    <span className="text-[44px] font-extrabold text-amber-400">{r.best.total}</span>
+
+        {/* Countdown */}
+        <div className="mt-9 flex justify-center">
+          <div className="bc-glass relative w-[1240px] rounded-3xl px-10 pb-6 pt-12 text-center">
+            <div className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap"><Ribbon className="text-[40px]">{nx ? 'Countdown bis zum nächsten Event' : 'Saisonende'}</Ribbon></div>
+            {nx ? (<>
+              <div className="font-display text-[32px] font-bold uppercase text-[#e8c46a]">{nx.name} • {fmtDate(nx.date, true)} • {nx.start} Uhr</div>
+              <FlipCountdown ms={target - now} className="mt-3 text-[124px]" />
+            </>) : (
+              <div className="py-10 font-display text-[72px] font-extrabold uppercase"><span className="bc-gold-text">Bis zum nächsten Worldcup!</span></div>
+            )}
+          </div>
+        </div>
+
+        {/* Tagessieger + PDF */}
+        <div className="mt-auto mb-[78px] flex gap-6">
+          <div className="bc-glass relative flex-1 rounded-2xl px-6 pb-5 pt-11">
+            <div className="absolute -top-6 left-10"><Ribbon className="text-[34px]">Tagessieger {ev?.name}</Ribbon></div>
+            <div className="grid gap-5" style={{ gridTemplateColumns: `repeat(${config.categories.length}, minmax(0,1fr))` }}>
+              {config.categories.map((c) => {
+                const col = catColor(c); const rows = (rk[c.id] || []).slice(0, 3);
+                const w = rows[0];
+                return (
+                  <div key={c.id} className={`flex min-w-0 items-center gap-4 rounded-xl px-4 py-3 ${col.frame}`}>
+                    <span className="text-[62px] drop-shadow-[0_0_14px_rgba(232,196,106,.7)]">🏆</span>
+                    <div className="min-w-0 flex-1 font-display uppercase">
+                      <div className={`text-[24px] font-bold ${col.text}`}>{c.name}:</div>
+                      <div className="truncate text-[34px] font-extrabold leading-tight">{w ? `1. ${displayName(w.player, true)}` : 'Keine Resultate'}</div>
+                      {w && <div className="text-[24px] text-[#f3cf6d]">({w.best.total} Pkt.)</div>}
+                      {rows.slice(1).map((r, i) => <div key={r.player.id} className="truncate text-[20px] text-slate-300">{i + 2}. {displayName(r.player, true)} – {r.best.total}</div>)}
+                      {rec[c.id]?.board && <div className="truncate text-[19px] text-slate-400"><span className="bc-star">★</span> Highscore {rec[c.id].board.value} – {displayName(rec[c.id].board.player, true)}</div>}
+                    </div>
                   </div>
-                ))}
-                {!rows.length && <div className="p-6 font-display text-[30px] text-slate-400">Keine Resultate</div>}
-                {rec[c.id]?.board && <div className="px-6 py-3 font-display text-[26px] uppercase text-slate-300">⭐ Tages-Highscore: {rec[c.id].board.value} Pkt. – {displayName(rec[c.id].board.player, true)}</div>}
-              </div>
-            );
-          })}
-        </div>
-        <div className="mb-10 mt-8 flex items-center justify-center gap-8 rounded-2xl border-2 border-amber-500/70 bg-slate-950/70 py-6 font-display uppercase">
-          {nx ? (<>
-            <span className="text-[44px] font-bold text-amber-400">Countdown {nx.name}:</span>
-            <span className="text-[72px] font-extrabold tabular-nums">{fmtDuration(target - now)}</span>
-            <span className="text-[40px] text-slate-200">{fmtDate(nx.date, true)} • {nx.start} Uhr</span>
-          </>) : <span className="text-[52px] font-bold text-amber-400">Saisonende – bis zum nächsten Worldcup!</span>}
+                );
+              })}
+            </div>
+          </div>
+          <div className="bc-glass flex w-[520px] shrink-0 items-center gap-5 rounded-2xl p-5">
+            <LiveQr config={config} size={170} params={{ pdf: '1' }} />
+            <div className="font-display uppercase">
+              <div className="bc-gold-text text-[38px] font-extrabold leading-tight">Ranglisten herunterladen</div>
+              <div className="mt-1 font-sans text-[21px] normal-case text-slate-200">Alle Ergebnisse als PDF & Worldcup-Stand scannen</div>
+              <div className="mt-2 inline-block rounded-md bg-gradient-to-b from-[#ef4444] to-[#991b1b] px-3 py-0.5 text-[22px] font-bold">📄 PDF</div>
+            </div>
+          </div>
         </div>
       </div>
+      <Ticker label="Nächster Event" items={[
+        ...(nx ? [`${fmtDate(nx.date, true)} (${nx.start} – ${nx.end} Uhr)`] : ['Saisonende – danke für eine tolle Saison!']),
+        ...later.map((e) => `${e.name}: ${fmtDate(e.date)}`),
+        ...(config.website ? [config.website.toUpperCase()] : []),
+      ]} />
     </div>
   );
 }
@@ -237,15 +279,15 @@ export function WorldcupScreen({ data }) {
   const cols = `40px minmax(0,1fr) repeat(${config.events.length}, 50px) 64px`;
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
-      <StadiumBg />
+      <StadiumBg config={config} />
       <div className="relative flex h-full flex-col px-10 pb-8 pt-10">
         <div className="flex items-center gap-8">
           <Crest config={config} size={130} />
           <div className="flex-1">
-            <div className="font-display text-[38px] font-bold uppercase text-amber-400">Nach {done} von {config.events.length} Events</div>
-            <div className="font-display text-[74px] font-extrabold uppercase leading-none">Worldcup-Stand {config.season}</div>
+            <div className="font-display text-[38px] font-bold uppercase text-[#e8c46a]">Nach {done} von {config.events.length} Events</div>
+            <div className="bc-gold-text font-display text-[74px] font-extrabold uppercase leading-none">Worldcup-Stand {config.season}</div>
           </div>
-          <div className="flex flex-col items-center rounded-2xl border-2 border-amber-500/70 bg-slate-950/70 p-3">
+          <div className="bc-glass flex flex-col items-center rounded-2xl p-3">
             <LiveQr config={config} size={120} params={{ pdf: '1' }} />
             <div className="mt-1 font-display text-[22px] font-bold uppercase text-amber-300">PDF & Live</div>
           </div>
@@ -256,21 +298,21 @@ export function WorldcupScreen({ data }) {
             return (
               <div key={c.id} className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-slate-950/75 ${col.frame}`}>
                 <div className={`px-5 py-2 font-display text-[34px] font-bold uppercase ${col.head}`}>{c.name}</div>
-                <div className="grid items-center gap-2 border-b border-white/15 bg-slate-900/80 px-4 py-1 font-display text-[22px] font-semibold uppercase text-slate-400" style={{ gridTemplateColumns: cols }}>
+                <div className="grid items-center gap-2 border-b border-[#e8c46a]/30 bg-gradient-to-b from-[#16264a] to-[#0d1830] px-4 py-1 font-display text-[22px] font-semibold uppercase text-slate-400" style={{ gridTemplateColumns: cols }}>
                   <span>#</span><span>Name</span>
                   {config.events.map((e, i) => <span key={e.id} className="text-center">E{i + 1}</span>)}
                   <span className="text-right">Total</span>
                 </div>
                 {rows.map((r, idx) => (
-                  <div key={r.player.id} className={`grid flex-1 items-center gap-2 border-b border-white/10 px-4 font-display uppercase ${idx === 0 ? col.leader : ''}`} style={{ gridTemplateColumns: cols, maxHeight: 76 }}>
-                    <span className="text-[32px] font-bold text-slate-300">{idx === 0 ? '👑' : r.rank}</span>
+                  <div key={r.player.id} className={`bc-row grid flex-1 items-center gap-2 border-b border-white/[.06] px-4 font-display uppercase ${idx === 0 ? col.leader : ''}`} style={{ gridTemplateColumns: cols, maxHeight: 76 }}>
+                    <span className="text-[32px] font-bold text-slate-300">{idx === 0 ? <span className="bc-star">★</span> : r.rank}</span>
                     <span className="truncate text-[28px] font-bold">{shortName(r.player)}</span>
                     {r.vals.map((v, i) => (
                       <span key={i} className={`text-center text-[24px] tabular-nums ${r.dropped[i] ? 'text-slate-500 line-through' : r.played[i] ? 'text-slate-100' : 'text-slate-600'}`}>
                         {wcCell(r, i).replace('★', '')}{r.details[i]?.bonus ? <span className="text-amber-400">★</span> : null}
                       </span>
                     ))}
-                    <span className="text-right text-[36px] font-extrabold tabular-nums text-amber-400">{r.total}</span>
+                    <span className="bc-total -my-px self-stretch rounded-sm text-right text-[36px] font-extrabold tabular-nums leading-[1.9] pr-1">{r.total}</span>
                   </div>
                 ))}
                 {!rows.length && <div className="p-6 font-display text-[30px] text-slate-400">Noch keine Worldcup-Punkte</div>}

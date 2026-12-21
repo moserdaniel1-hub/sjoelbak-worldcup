@@ -22,7 +22,7 @@ export function PlayerCard({ state, player, compact }) {
   const col = catColor(cat);
   const r = info.row;
   return (
-    <div className="rounded-2xl border-2 border-amber-500/70 bg-gradient-to-br from-amber-500/10 to-slate-900 p-4 shadow-[0_0_30px_rgba(245,158,11,.12)]">
+    <div className="rounded-2xl border-2 border-[#e8c46a] bg-gradient-to-br from-[#4a3812]/70 via-[#1a1608]/80 to-[#0b1730]/90 p-4 shadow-[inset_0_1px_0_rgba(255,240,200,.3),0_0_26px_rgba(232,196,106,.25)]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-display text-2xl font-bold uppercase">#{player.nr} • {fullName(player)}</div>
@@ -35,11 +35,11 @@ export function PlayerCard({ state, player, compact }) {
       </div>
       {r && (
         <div className={`mt-3 border-t border-slate-700 pt-3 ${compact ? 'flex items-center gap-4' : ''}`}>
-          <div className="font-display text-2xl font-bold uppercase">Bestes Total: <span className="text-amber-400">{r.best.total} Pkt.</span></div>
+          <div className="font-display text-2xl font-bold uppercase">Bestes Total: <span className="bc-gold-text">{r.best.total} Pkt.</span></div>
           <div className="text-sm text-slate-300">B1: {r.best.b1} | B2: {r.best.b2} | B3: {r.best.b3} • Re-Buys: <b>{r.rebuys}</b></div>
         </div>
       )}
-      {info.hs && <div className="mt-2 inline-block rounded-md border border-amber-500/60 bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-300">+{config.bonusHighscore} Bonuspunkt (Tages-Highscore Brett {info.hs.board}: {info.hs.value})</div>}
+      {info.hs && <div className="mt-2 inline-block rounded-md border border-[#f6dd96] bg-gradient-to-b from-[#f3d27a]/30 to-[#b98021]/30 px-2 py-1 text-xs font-semibold text-[#fde9b0] shadow-[0_0_12px_rgba(232,196,106,.3)]">+{config.bonusHighscore} Bonuspunkt (Tages-Highscore Brett {info.hs.board}: {info.hs.value})</div>}
       {!compact && (player.email || player.phone || player.street || player.city) && (
         <div className="mt-3 border-t border-slate-700 pt-2 text-xs text-slate-400">
           {[player.email, player.phone, [player.street, player.city].filter(Boolean).join(', '), player.club].filter(Boolean).join(' | ')}

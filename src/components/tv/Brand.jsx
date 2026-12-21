@@ -49,21 +49,61 @@ export function LiveQr({ config, size = 120, params, light = true }) {
   );
 }
 
-/** Stadion-Hintergrund (rein CSS) */
-export function StadiumBg() {
+export const DEFAULT_BG = `${import.meta.env.BASE_URL}bg/stadium.jpg`;
+
+/** Hintergrund-Bild-URL gemäss Setup (eigenes Bild → Standard-Stadion → keins) */
+export function useBgUrl(config) {
+  const custom = useMediaUrl(config?.bgImageId);
+  if (config?.bgMode === 'css') return null;
+  return custom || DEFAULT_BG;
+}
+
+/** Stadion-Hintergrund: abgedunkeltes Stadion-/Sjoelbak-Motiv (austauschbar in /setup) + Licht-Layer */
+export function StadiumBg({ config, fixed = false, mobile = false }) {
+  const url = useBgUrl(config);
+  const dim = Math.min(90, Math.max(0, config?.bgDim ?? 45)) / 100;
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[#071029]">
+    <div className={`${fixed ? 'fixed' : 'absolute'} inset-0 overflow-hidden bg-[#071029]`}>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,#1e3a8a_0%,transparent_60%)]" />
-      <div className="absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-t from-[#14532d] via-[#14532d]/60 to-transparent opacity-80" />
-      <div className="absolute inset-x-0 bottom-0 h-[38%] opacity-20 [background:repeating-linear-gradient(90deg,transparent_0_120px,rgba(255,255,255,.08)_120px_240px)]" />
-      <div className="anim-beam absolute -left-20 -top-10 h-[700px] w-[520px] rotate-[25deg] bg-gradient-to-b from-white/25 to-transparent blur-3xl" />
-      <div className="anim-beam absolute -right-20 -top-10 h-[700px] w-[520px] -rotate-[25deg] bg-gradient-to-b from-white/20 to-transparent blur-3xl" style={{ animationDelay: '2s' }} />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(2,6,23,.85)_100%)]" />
-      {[[4, 520], [1884, 520], [4, 820], [1884, 820]].map(([x, y], i) => (
-        <div key={i} className="absolute flex h-8 w-8 items-center justify-center rounded-sm bg-red-600/80" style={{ left: x, top: y }}>
-          <div className="absolute h-5 w-1.5 bg-white" /><div className="absolute h-1.5 w-5 bg-white" />
-        </div>
-      ))}
+      {url && !mobile && <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover object-top" draggable={false} />}
+      {url && mobile && <>
+        <img src={url} alt="" draggable={false} className="absolute left-1/2 top-0 w-[175%] max-w-none -translate-x-1/2 sm:w-full"
+          style={{ maskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)' }} />
+      </>}
+      {!url && <>
+        <div className="absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-t from-[#14532d] via-[#14532d]/60 to-transparent opacity-80" />
+        <div className="anim-beam absolute -left-20 -top-10 h-[700px] w-[520px] rotate-[25deg] bg-gradient-to-b from-white/25 to-transparent blur-3xl" />
+        <div className="anim-beam absolute -right-20 -top-10 h-[700px] w-[520px] -rotate-[25deg] bg-gradient-to-b from-white/20 to-transparent blur-3xl" style={{ animationDelay: '2s' }} />
+      </>}
+      <div className="absolute inset-0" style={{ background: `rgba(4,10,26,${dim})` }} />
+      {url && <div className="anim-beam absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,rgba(255,236,180,.10),transparent_45%),radial-gradient(ellipse_at_80%_10%,rgba(255,236,180,.10),transparent_45%)]" />}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(2,6,23,.85)_100%)]" />
+    </div>
+  );
+}
+
+/** Mechanischer Flip-Countdown (Tage, Stunden, Minuten, Sekunden) – Grösse über font-size steuerbar */
+export function FlipCountdown({ ms, className = '', labelClass = '', labelSize = '.22em' }) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const parts = [
+    [Math.floor(t / 86400), 'Tage'],
+    [Math.floor((t % 86400) / 3600), 'Stunden'],
+    [Math.floor((t % 3600) / 60), 'Minuten'],
+    [t % 60, 'Sekunden'],
+  ];
+  return (
+    <div className={`flex items-start justify-center gap-[.22em] ${className}`}>
+      {parts.map(([v, label]) => {
+        const digits = String(v).padStart(2, '0').split('');
+        return (
+          <div key={label} className="flip-unit">
+            <div className="flip-box flip">
+              {digits.map((d, i) => <span key={`${i}-${d}`} className="flip-d flip-anim">{d}</span>)}
+            </div>
+            <div className={`mt-[.12em] font-display uppercase tracking-wider text-slate-300 ${labelClass}`} style={{ fontSize: labelSize }}>{label}</div>
+          </div>
+        );
+      })}
     </div>
   );
 }

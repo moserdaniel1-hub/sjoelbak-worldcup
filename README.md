@@ -40,6 +40,15 @@ npm run lan        # Build + Mini-Server für den WLAN-Betrieb ohne Internet (Po
 - Event-Trennung: Serien, Kasse und Tagesrekorde hängen an `eventId`; Spieler-Stammdaten gelten für alle Events.
 - Datenschutz: TV und /live zeigen nie Kontaktdaten; ohne Einwilligung erscheint „Spieler #Nr“.
 
+## Design (Broadcast-Look)
+
+- `src/index.css` → Abschnitt „Broadcast-Designsystem“: Glas-Rahmen (`bc-glass`), Glanz-Buttons (`bc-btn bc-gold|red|green|blue|…`),
+  Kategorie-Köpfe (`bc-head-*`), Tabellen-Hervorhebung (`bc-row-lead`, `bc-hs`), Flip-Countdown (`flip-*`). Alles reines HTML/CSS –
+  Texte bleiben scharf und editierbar.
+- Hintergrund: Stadion-/Sjoelbak-Motiv `public/bg/stadium.jpg`, abgedunkelt. In **Setup → Branding** austauschbar
+  (eigenes Bild, „Ohne Bild“, Abdunklung in %).
+- Kategorie-Farben: Männer Gold, Frauen Rot/Rose, Jugend U16 Cyan (Setup → Regeln & Kategorien).
+
 ## Event-Ende
 
 „🏁 Event beenden“ im Admin: Der TV wechselt alle 20 Sekunden zwischen **Tagessieger** (Top 3 + Countdown) und

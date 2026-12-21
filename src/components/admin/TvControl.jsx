@@ -6,22 +6,18 @@ import { fmtDuration, fmtTime } from '../../lib/utils';
 import { toast, useNow } from '../ui';
 import { exportResultsPdf, publicSnapshot } from '../../lib/exporters';
 
+/** Broadcast-Glanzbutton für die TV-Kurzwahl (Icon links, Titel, Untertitel, Aktiv-Badge) */
 function Key({ color, title, sub, onClick, active }) {
-  const c = {
-    blue: 'border-blue-500/70 bg-blue-600/20 text-blue-100',
-    gold: 'border-amber-500/70 bg-amber-600/25 text-amber-100',
-    orange: 'border-orange-500/70 bg-orange-600/25 text-orange-100',
-    green: 'border-emerald-500/70 bg-emerald-600/20 text-emerald-100',
-    red: 'border-red-500/70 bg-red-700/30 text-red-100',
-    violet: 'border-violet-500/70 bg-violet-600/25 text-violet-100',
-    slate: 'border-slate-600 bg-slate-800 text-slate-100',
-    cyan: 'border-cyan-500/70 bg-cyan-600/20 text-cyan-100',
-  }[color];
+  const m = title.match(/^([^\p{L}\d\s]\S*)\s+(.*)$/u);
+  const ico = m ? m[1] : null; const text = m ? m[2] : title;
   return (
-    <button onClick={onClick} className={`relative rounded-xl border-2 px-3 py-2.5 text-left transition active:scale-[.98] ${c} ${active ? 'ring-4 ring-white/60' : ''}`}>
-      <div className="font-display text-lg font-bold uppercase leading-tight">{title}</div>
-      {sub && <div className="text-xs opacity-75">{sub}</div>}
-      {active && <span className="mt-1 inline-block rounded bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">● Aktiv auf TV</span>}
+    <button onClick={onClick} className={`bc-btn bc-${color} ${active ? 'bc-active' : ''} min-h-[58px] !justify-start px-3 py-2 text-left`}>
+      {ico && <span className="bc-ico w-7 shrink-0 text-center">{ico}</span>}
+      <span className="min-w-0">
+        <span className="block text-[17px] leading-tight">{text}</span>
+        {sub && <span className="bc-sub truncate">{sub}</span>}
+        {active && <span className="mt-1 inline-block rounded bg-white/90 px-1.5 py-0.5 font-sans text-[10px] font-bold text-emerald-700 [text-shadow:none]">● AKTIV AUF TV</span>}
+      </span>
     </button>
   );
 }
