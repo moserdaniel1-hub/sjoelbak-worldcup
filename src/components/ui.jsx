@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 
 const VARIANTS = {
   green: 'bc-btn bc-green',
@@ -73,8 +74,9 @@ export function Modal({ open, onClose, title, children, wide }) {
     return () => window.removeEventListener('keydown', h);
   }, [open, onClose]);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
+  // Über ein Portal direkt in <body>, damit das Fenster immer bildschirmmittig liegt (auch in Glas-Karten)
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className={`max-h-[90vh] w-full overflow-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl ${wide ? 'max-w-4xl' : 'max-w-xl'}`} onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-700 bg-slate-900 px-5 py-4">
           <h3 className="font-display text-xl font-bold uppercase tracking-wide text-amber-400">{title}</h3>
@@ -82,7 +84,8 @@ export function Modal({ open, onClose, title, children, wide }) {
         </div>
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
