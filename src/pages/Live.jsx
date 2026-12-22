@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import { publicSnapshot, exportResultsPdf } from '../lib/exporters';
@@ -7,6 +7,8 @@ import { useNow } from '../components/ui';
 import { catColor } from '../lib/defaults';
 import { displayName, fmtDate, fmtTime, parseDate, copyText } from '../lib/utils';
 import { Crest, StadiumBg, FlipCountdown } from '../components/tv/Brand';
+import { getMediaUrl } from '../lib/media';
+import { publicMediaIds, siblingUrl } from '../lib/publicassets';
 
 /** /live – Smartphone-Ansicht (nur öffentliche Daten) */
 export default function Live() {
@@ -27,7 +29,7 @@ export default function Live() {
 
   const pub = useMemo(() => (src ? remote : publicSnapshot(local)), [src, remote, local]);
   if (!pub) return <div className="flex h-dvh items-center justify-center p-6 text-center text-slate-300">{err ? `Keine Verbindung: ${err}` : 'Lade Live-Rangliste …'}</div>;
-  return <LiveView pub={pub} wantPdf={params.get('pdf') === '1'} updated={src ? pub.generatedAt : Date.now()} />;
+  return <LiveView pub={pub} src={src} local={src ? null : local.config} wantPdf={params.get('pdf') === '1'} updated={src ? pub.generatedAt : Date.now()} />;
 }
 
 const TAB_STYLE = {
@@ -38,8 +40,9 @@ const TAB_STYLE = {
   violet: { on: 'bg-gradient-to-b from-[#8b5cf6] to-[#4a1d96] text-white border-[#c4b5fd]', off: 'text-[#a78bfa] border-[#8b5cf6]/50 bg-[#1a1030]/60' },
 };
 
-function LiveView({ pub, wantPdf, updated }) {
+function LiveView({ pub, src, local, wantPdf, updated }) {
   const c = pub.config;
+  const assets = useGuestAssets(pub, src, local);
   const [eventId, setEventId] = useState(c.activeEventId);
   const [tab, setTab] = useState(c.categories[0]?.id);
   const rk = useMemo(() => eventRanking(pub.players, pub.series, eventId, c.categories), [pub, eventId, c.categories]);
@@ -54,14 +57,14 @@ function LiveView({ pub, wantPdf, updated }) {
   ];
 
   return (
-    <div className="relative min-h-dvh pb-10 text-white">
+    <div className="relative min-h-dvh pb-24 text-white">
       <StadiumBg config={c} fixed mobile />
       <div className="relative mx-auto max-w-xl">
         <header className="px-4 pb-3 pt-4 text-center">
           {/* Seil mit Logo */}
           <div className="relative flex items-center justify-center">
             <div className="bc-rope absolute inset-x-[-16px] top-1/2 -translate-y-1/2" />
-            <div className="relative rounded-full bg-[#071029] p-1 shadow-[0_0_30px_rgba(232,196,106,.35)]"><Crest config={c} size={104} /></div>
+            <div className="relative rounded-full bg-[#071029] p-1 shadow-[0_0_30px_rgba(232,196,106,.35)]"><Crest config={c} size={104} url={assets.logo} /></div>
           </div>
           <h1 className="bc-gold-text mt-3 font-display text-[34px] font-extrabold uppercase leading-[1.02]">{c.title}</h1>
           <div className="mt-1 font-display text-sm font-semibold uppercase tracking-widest text-slate-300">{c.venueName} • {c.locationShort}</div>
@@ -79,6 +82,7 @@ function LiveView({ pub, wantPdf, updated }) {
           </div>
           <div className="bc-glass-soft mx-auto mt-2 inline-block rounded-full px-4 py-1 text-sm text-slate-200">{st.seriesCount} Serien • {st.participants} Teilnehmer • Ø {st.avg} Pkt.</div>
           <Countdown config={c} ended={ended} />
+          <SponsorCarousel logos={assets.sponsors} />
           <button onClick={() => exportResultsPdf(pub, eventId)} className={`bc-btn ${wantPdf ? 'bc-gold' : 'bc-slate'} mt-4 w-full py-3.5 text-lg`}>
             <span className="bc-ico">📄</span> Rangliste als PDF herunterladen
           </button>
@@ -101,9 +105,111 @@ function LiveView({ pub, wantPdf, updated }) {
           {tab === 'hs' && <Highscores pub={pub} eventId={eventId} />}
           {tab === 'wc' && <Worldcup pub={pub} />}
         </main>
+        {assets.sponsors.length > 0 && <SponsorGridLive logos={assets.sponsors} />}
         <footer className="mt-8 text-center font-display text-sm uppercase tracking-wide text-[#e8c46a]/80">{ev?.name} • {fmtDate(ev?.date, true)} • {c.website}</footer>
       </div>
+      {c.music?.enabled && <MusicButton tracks={assets.music} volume={c.music.volume} />}
     </div>
+  );
+}
+
+const DEFAULT_MUSIC = `${import.meta.env.BASE_URL}music/ambient.mp3`;
+
+/** Logos & Musik: lokal direkt aus dem Speicher, auf Gäste-Handys aus der hochgeladenen Nachbar-Datei */
+function useGuestAssets(pub, src, localConfig) {
+  const [a, setA] = useState({ logo: null, sponsors: [], music: [] });
+  const v = src ? pub.assetsV : localConfig && JSON.stringify(publicMediaIds(localConfig));
+  useEffect(() => {
+    if (!v) return undefined;
+    let alive = true;
+    (async () => {
+      if (src) {
+        const r = await fetch(`${siblingUrl(src, '-assets.json')}${src.includes('?') ? '&' : '?'}v=${v}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        if (alive) setA({ logo: d.logo || null, sponsors: d.sponsors || [], music: (d.music || []).map((x) => siblingUrl(src, x)) });
+      } else {
+        const ids = publicMediaIds(localConfig);
+        const [logo, sponsors, music] = await Promise.all([
+          ids.logo ? getMediaUrl(ids.logo) : null,
+          Promise.all(ids.sponsors.map(getMediaUrl)), Promise.all(ids.music.map(getMediaUrl)),
+        ]);
+        if (alive) setA({ logo, sponsors: sponsors.filter(Boolean), music: music.filter(Boolean) });
+      }
+    })().catch(() => {});
+    return () => { alive = false; };
+  }, [v, src]); // eslint-disable-line react-hooks/exhaustive-deps
+  return a;
+}
+
+/** Ein Sponsoren-Logo nach dem anderen (wechselt alle 4 Sekunden) */
+function SponsorCarousel({ logos }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (logos.length < 2) return undefined;
+    const t = setInterval(() => setI((x) => x + 1), 4000);
+    return () => clearInterval(t);
+  }, [logos.length]);
+  if (!logos.length) return null;
+  const url = logos[i % logos.length];
+  return (
+    <div className="bc-glass mt-3 rounded-2xl px-3 pb-3 pt-2 text-center">
+      <div className="font-display text-xs font-bold uppercase tracking-[.25em] text-[#e8c46a]">Mit Unterstützung von</div>
+      <div className="mt-2 flex h-24 items-center justify-center rounded-xl bg-white px-4">
+        <img key={url} src={url} alt="Sponsor" className="anim-fadeup max-h-20 max-w-full object-contain" />
+      </div>
+    </div>
+  );
+}
+
+/** Alle Sponsoren unten auf der Seite */
+function SponsorGridLive({ logos }) {
+  return (
+    <section className="mt-8 px-3">
+      <h2 className="text-center font-display text-lg font-bold uppercase tracking-widest text-[#e8c46a]">Unsere Sponsoren &amp; Partner</h2>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        {logos.map((url, i) => (
+          <div key={i} className="flex h-20 items-center justify-center rounded-xl bg-white p-2.5"><img src={url} alt="Sponsor" className="max-h-full max-w-full object-contain" /></div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Musik-Knopf: Handys erlauben Musik nur nach Antippen – läuft dann leise im Hintergrund */
+function MusicButton({ tracks, volume }) {
+  const ref = useRef(null);
+  const idx = useRef(0);
+  const [on, setOn] = useState(false);
+  const list = tracks.length ? tracks : [DEFAULT_MUSIC];
+  const audio = () => {
+    if (!ref.current) {
+      ref.current = new Audio();
+      ref.current.addEventListener('ended', () => {
+        idx.current += 1;
+        const l = ref.current.__list;
+        ref.current.src = l[idx.current % l.length];
+        ref.current.play().catch(() => {});
+      });
+    }
+    const a = ref.current;
+    a.__list = list;
+    a.loop = list.length <= 1;
+    a.volume = Math.min(1, Math.max(0.05, (volume ?? 35) / 100));
+    return a;
+  };
+  useEffect(() => () => ref.current?.pause(), []);
+  const toggle = () => {
+    const a = audio();
+    if (on) { a.pause(); setOn(false); return; }
+    if (!a.src) a.src = list[idx.current % list.length];
+    a.play().then(() => setOn(true)).catch(() => setOn(false));
+  };
+  return (
+    <button onClick={toggle} aria-label="Musik"
+      className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full border-2 px-4 py-2.5 font-display text-base font-bold uppercase shadow-xl backdrop-blur ${on ? 'border-[#e8c46a] bg-[#e8c46a] text-slate-900' : 'border-[#e8c46a]/70 bg-[#050b1a]/85 text-[#e8c46a]'}`}>
+      {on ? '🎵 Musik an' : '🔈 Musik abspielen'}
+    </button>
   );
 }
 

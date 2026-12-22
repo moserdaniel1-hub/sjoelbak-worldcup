@@ -61,6 +61,7 @@ export function publicSnapshot(state) {
       website: c.website, events: c.events, activeEventId: c.activeEventId, categories: c.categories, entryFee: c.entryFee, currency: c.currency,
       maxPerBoard: c.maxPerBoard, topN: c.topN, points: c.points, pointsRest: c.pointsRest, bonusHighscore: c.bonusHighscore, dropResults: c.dropResults,
       show: { newsText: c.show.newsText }, tickerExtra: c.tickerExtra,
+      music: { enabled: !!c.music?.enabled, volume: c.music?.volume ?? 35 },
       logoId: c.logoId, bgImageId: c.bgImageId, bgMode: c.bgMode, bgDim: c.bgDim },
     players: d.players.map((p) => p.consent === false
       ? { id: p.id, nr: p.nr, first: '', last: `Spieler #${p.nr}`, category: p.category, dupMark: '', consent: true }

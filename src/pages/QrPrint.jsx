@@ -4,7 +4,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useStore } from '../lib/store';
 import { liveUrl, qrIsLocalOnly } from '../lib/links';
 import { Crest } from '../components/tv/Brand';
-import { fmtDate } from '../lib/utils';
+import { fmtDate, copyText } from '../lib/utils';
+import { toast } from '../components/ui';
 
 const LAYOUTS = {
   poster: { label: 'A4-Plakat (1 pro Blatt)', count: 1, cols: 1, qr: 110 },
@@ -28,7 +29,7 @@ export default function QrPrint() {
       <style>{'@page { size: A4 portrait; margin: 0; } @media print { html, body { background: #fff !important; } }'}</style>
       <div className="mx-auto max-w-[210mm] space-y-3 p-4 text-white print:hidden">
         <div className="flex flex-wrap items-center gap-2">
-          <Link to="/setup" className="rounded-lg border border-slate-600 px-3 py-2 text-sm">← Zurück</Link>
+          <Link to="/" className="rounded-lg border border-slate-600 px-3 py-2 text-sm">← Menü</Link>
           {Object.entries(LAYOUTS).map(([k, v]) => (
             <button key={k} onClick={() => setLayout(k)} className={`rounded-lg border px-3 py-2 text-sm font-semibold ${layout === k ? 'border-amber-400 bg-amber-500 text-slate-900' : 'border-slate-600'}`}>{v.label}</button>
           ))}
@@ -41,7 +42,18 @@ export default function QrPrint() {
         ) : (
           <div className="rounded-lg border border-emerald-500 bg-emerald-500/15 p-3 text-sm">✓ Öffentlich erreichbar – funktioniert überall mit Internet.</div>
         )}
-        <div className="break-all text-xs text-slate-400">Ziel: {url}</div>
+        <div className="rounded-xl border-2 border-emerald-500/70 bg-slate-900 p-4">
+          <div className="font-display text-lg font-bold uppercase text-emerald-300">📲 Link für Gäste versenden</div>
+          <div className="mt-1 break-all rounded bg-slate-950 p-2 font-mono text-xs text-slate-300">{url}</div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {navigator.share && (
+              <button onClick={() => navigator.share({ title: c.title, text: `${c.title} – Live-Rangliste, Countdown & Sponsoren:`, url }).catch(() => {})}
+                className="rounded-lg bg-emerald-500 px-4 py-2.5 font-bold text-slate-900">📤 Link teilen (WhatsApp, SMS, Mail …)</button>
+            )}
+            <button onClick={async () => { await copyText(url); toast('Link kopiert'); }} className="rounded-lg border border-slate-500 px-4 py-2.5 font-semibold">📋 Link kopieren</button>
+            <button onClick={() => downloadQr(c.title)} className="rounded-lg border border-slate-500 px-4 py-2.5 font-semibold">🖼 QR-Code als Bild speichern</button>
+          </div>
+        </div>
       </div>
 
       {/* A4-Blatt */}
@@ -63,7 +75,7 @@ function Card({ c, url, qr, big, small, dates, dashed }) {
       <div className="font-display font-extrabold uppercase leading-none" style={{ fontSize: big ? '13mm' : small ? '5mm' : '7mm' }}>{c.title}</div>
       <div className="font-display font-bold uppercase text-amber-600" style={{ fontSize: big ? '9mm' : small ? '4mm' : '5.5mm' }}>📱 Live-Resultate aufs Handy</div>
       <div className="rounded-xl border-4 border-slate-900 bg-white" style={{ padding: big ? '4mm' : '1.5mm' }}>
-        <QRCodeSVG value={url} level="M" style={{ width: `${qr}mm`, height: `${qr}mm` }} />
+        <QRCodeSVG value={url} level="M" data-qr="1" style={{ width: `${qr}mm`, height: `${qr}mm` }} />
       </div>
       <div className="font-semibold" style={{ fontSize: big ? '5.5mm' : small ? '2.8mm' : '3.6mm' }}>
         Code mit der Handy-Kamera scannen – Rangliste, Highscores &amp; Worldcup-Stand live
@@ -72,4 +84,24 @@ function Card({ c, url, qr, big, small, dates, dashed }) {
       {big && <div className="text-slate-600" style={{ fontSize: '4mm' }}>Termine {c.season}: {dates}</div>}
     </div>
   );
+}
+
+/** QR-Code als PNG-Bild (zum Versenden oder für eigene Flyer) */
+async function downloadQr(title) {
+  const svg = document.querySelector('svg[data-qr]');
+  if (!svg) return;
+  const xml = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024);
+  g.drawImage(img, 48, 48, 928, 928);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+  const file = new File([blob], 'QR-Live-Rangliste.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file], title }).catch(() => {}); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
 }

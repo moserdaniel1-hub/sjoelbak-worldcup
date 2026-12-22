@@ -18,8 +18,9 @@ export function VenueLogo({ config, scale = 1 }) {
 }
 
 /** Turnier-Wappen (Upload oder generiertes Wappen mit Bergen + Sjoelbak) */
-export function Crest({ config, size = 170 }) {
-  const url = useMediaUrl(config.logoId);
+export function Crest({ config, size = 170, url: urlOverride }) {
+  const local = useMediaUrl(urlOverride ? null : config.logoId);
+  const url = urlOverride || local;
   if (url) return <img src={url} alt="Logo" style={{ width: size, height: size }} className="rounded-full object-contain" />;
   const words = (config.title || '').toUpperCase();
   return (

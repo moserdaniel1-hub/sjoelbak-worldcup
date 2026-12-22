@@ -206,10 +206,16 @@ export async function publishNow() {
   try {
     let headers = { 'Content-Type': 'application/json' };
     if (target.headers?.trim()) headers = { ...headers, ...JSON.parse(target.headers) };
+    const snap = publicSnapshotFn(state);
+    // Logos & Musik für die Gäste-Seite (nur bei Änderungen hochgeladen)
+    try {
+      const { publishAssets } = await import('./publicassets');
+      snap.assetsV = await publishAssets(state.config, target, headers);
+    } catch (e) { console.warn('Gäste-Medien', e); }
     const res = await fetch(target.url, {
       method: target.method,
       headers,
-      body: JSON.stringify(publicSnapshotFn(state)),
+      body: JSON.stringify(snap),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     syncStatus = { lastPublishAt: Date.now(), error: null };
