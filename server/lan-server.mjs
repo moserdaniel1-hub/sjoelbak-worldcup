@@ -12,7 +12,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const dataFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'live-data.json');
 const port = Number(process.argv[2] || process.env.PORT || 8080);
-let live = fs.existsSync(dataFile) ? fs.readFileSync(dataFile, 'utf8') : null;
+// live.json (Rangliste) und live-assets.json (Logos für die Gäste-Seite)
+const store = {};
+const fileOf = (name) => (name === 'live.json' ? dataFile : dataFile.replace(/\.json$/, `-${name}`));
+for (const n of ['live.json', 'live-assets.json']) if (fs.existsSync(fileOf(n))) store[n] = fs.readFileSync(fileOf(n), 'utf8');
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
@@ -23,19 +26,21 @@ http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET,PUT,POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.end();
-  if (url.pathname.endsWith('/api/live.json')) {
+  const m = url.pathname.match(/\/api\/(live(?:-assets)?\.json)$/);
+  if (m) {
+    const name = m[1];
     if (req.method === 'PUT' || req.method === 'POST') {
       let body = '';
       req.on('data', (c) => { body += c; if (body.length > 20e6) req.destroy(); });
       req.on('end', () => {
-        try { JSON.parse(body); live = body; fs.writeFile(dataFile, body, () => {}); res.end('{"ok":true}'); }
+        try { JSON.parse(body); store[name] = body; fs.writeFile(fileOf(name), body, () => {}); res.end('{"ok":true}'); }
         catch { res.statusCode = 400; res.end('{"ok":false}'); }
       });
       return;
     }
     res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
-    if (!live) { res.statusCode = 404; return res.end('{}'); }
-    return res.end(live);
+    if (!store[name]) { res.statusCode = 404; return res.end('{}'); }
+    return res.end(store[name]);
   }
   let file = path.join(root, decodeURIComponent(url.pathname));
   if (!file.startsWith(root)) { res.statusCode = 403; return res.end(); }

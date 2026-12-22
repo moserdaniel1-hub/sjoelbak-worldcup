@@ -91,7 +91,11 @@ export default function Dashboard() {
           })}
         </div>
 
-        <div className="mt-6 grid gap-3 text-sm text-slate-400 sm:grid-cols-3">
+        <Link to="/qr" className="mt-6 flex items-center gap-4 rounded-2xl border-2 border-emerald-500/70 bg-emerald-500/10 p-5 hover:bg-emerald-500/20">
+          <span className="text-4xl">📲</span>
+          <span><b className="font-display text-xl uppercase text-emerald-300">QR-Code & Link für Gäste</b><br /><span className="text-sm text-slate-300">Anzeigen, drucken oder per WhatsApp/SMS/Mail versenden</span></span>
+        </Link>
+        <div className="mt-3 grid gap-3 text-sm text-slate-400 sm:grid-cols-3">
           <Link to="/live" className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 hover:bg-slate-800">📱 <b className="text-slate-200">Handy-Ansicht /live</b><br />Ranglisten, Highscores & Worldcup</Link>
           <Link to="/setup?tab=backup" className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 hover:bg-slate-800">💾 <b className="text-slate-200">Backup & PDF</b><br />JSON-Export/Import, PDF-Rangliste</Link>
           <Link to="/setup?tab=tenants" className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 hover:bg-slate-800">🏟 <b className="text-slate-200">Turniere / Mandanten</b><br />Neues Turnier anlegen oder wechseln</Link>
