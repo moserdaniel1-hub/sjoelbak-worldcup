@@ -25,11 +25,19 @@ async function thumbDataUrl(id, max = 360) {
   } catch { return null; }
 }
 
+/** Alle Sponsoren-/Werbe-Bilder (Sponsoren-Wand, Werbung 1/2, Zusatz-Tasten) – ohne Videos, ohne Doppelte */
+export function guestSponsorIds(config) {
+  const isImg = (id) => config.media.some((m) => m.id === id && m.kind === 'image');
+  const all = [...sponsorWallIds(config), ...(config.slots?.ad2 || []), ...(config.slots?.ad1 || []),
+    ...(config.extraKeys || []).flatMap((k) => k.mediaIds || [])];
+  return [...new Set(all)].filter((id) => isImg(id) && id !== config.logoId && id !== config.bgImageId && id !== config.venueLogoId);
+}
+
 /** Welche Medien sollen öffentlich sein? */
 export function publicMediaIds(config) {
   return {
     logo: config.logoId || null,
-    sponsors: sponsorWallIds(config),
+    sponsors: guestSponsorIds(config),
     music: config.music?.enabled ? (config.music.mediaIds || []).filter((id) => config.media.some((m) => m.id === id && m.kind === 'audio')) : [],
   };
 }
@@ -50,26 +58,27 @@ export async function publishAssets(config, target, headers) {
   const v = assetsVersion(config);
   if (publishedVersion === v) return v;
   const ids = publicMediaIds(config);
-  const cloud = config.sync?.mode === 'live';
-  const music = [];
-  if (cloud) {
-    for (const id of ids.music) {
-      const blob = await getMediaBlob(id);
-      if (!blob) continue;
-      const res = await fetch(siblingUrl(target.url, `-music-${id}`), {
-        method: target.method, headers: { ...headers, 'Content-Type': blob.type || 'audio/mpeg' }, body: blob,
-      });
-      if (res.ok) music.push(`-music-${id}`);
-    }
-  }
+  const put = (music) => fetch(siblingUrl(target.url, '-assets.json'), { method: target.method, headers, body: JSON.stringify({ ...body, music }) });
   const body = {
     kind: 'sjoelbak-assets', v,
     logo: ids.logo ? await thumbDataUrl(ids.logo, 300) : null,
     sponsors: (await Promise.all(ids.sponsors.map((id) => thumbDataUrl(id)))).filter(Boolean),
-    music,
   };
-  const res = await fetch(siblingUrl(target.url, '-assets.json'), { method: target.method, headers, body: JSON.stringify(body) });
+  const res = await put([]);
   if (!res.ok) throw new Error(`Logos: HTTP ${res.status}`);
+  // Eigene Musik (nur Cloud) – einzeln, Fehler werden übersprungen
+  const music = [];
+  if (config.sync?.mode === 'live') {
+    for (const id of ids.music) {
+      try {
+        const blob = await getMediaBlob(id);
+        if (!blob) continue;
+        const r = await fetch(siblingUrl(target.url, `-music-${id}`), { method: target.method, headers: { ...headers, 'Content-Type': blob.type || 'audio/mpeg' }, body: blob });
+        if (r.ok) music.push(`-music-${id}`);
+      } catch { /* weiter */ }
+    }
+    if (music.length) await put(music);
+  }
   publishedVersion = v;
   return v;
 }

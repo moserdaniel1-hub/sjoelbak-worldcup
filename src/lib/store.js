@@ -193,7 +193,11 @@ export { emptyData };
 // ---------- Live-Online-Sync (optional) ----------
 let publishTimer = null;
 let publicSnapshotFn = null;
-export function setPublicSnapshotFn(fn) { publicSnapshotFn = fn; }
+export function setPublicSnapshotFn(fn) {
+  publicSnapshotFn = fn;
+  // Beim Start einmal veröffentlichen – so kommen Logos & Musik auch ohne neue Änderung auf die Gäste-Seite
+  if (!location.hash.startsWith('#/live') && !location.hash.startsWith('#/qr')) setTimeout(() => maybePublish(), 2000);
+}
 export const getSyncStatus = () => syncStatus;
 function maybePublish() {
   if (!state || !publishTarget(state.config) || !publicSnapshotFn) return;
