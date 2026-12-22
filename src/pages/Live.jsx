@@ -162,8 +162,8 @@ function SponsorCarousel({ logos }) {
   return (
     <div className="bc-glass mt-3 rounded-2xl px-3 pb-3 pt-2 text-center">
       <div className="font-display text-xs font-bold uppercase tracking-[.25em] text-[#e8c46a]">Mit Unterstützung von</div>
-      <div className="mt-2 flex h-24 items-center justify-center rounded-xl bg-white px-4">
-        <img key={url} src={url} alt="Sponsor" className="anim-fadeup max-h-20 max-w-full object-contain" />
+      <div className="relative mt-2 h-28 overflow-hidden rounded-xl bg-white">
+        <img key={url} src={url} alt="Sponsor" className="anim-fadeup absolute inset-3 h-[calc(100%-24px)] w-[calc(100%-24px)] object-contain" />
       </div>
     </div>
   );
@@ -176,7 +176,7 @@ function SponsorGridLive({ logos }) {
       <h2 className="text-center font-display text-lg font-bold uppercase tracking-widest text-[#e8c46a]">Unsere Sponsoren &amp; Partner</h2>
       <div className="mt-3 grid grid-cols-2 gap-2.5">
         {logos.map((url, i) => (
-          <div key={i} className="flex h-20 items-center justify-center rounded-xl bg-white p-2.5"><img src={url} alt="Sponsor" className="max-h-full max-w-full object-contain" /></div>
+          <div key={i} className="relative h-24 overflow-hidden rounded-xl bg-white"><img src={url} alt="Sponsor" className="absolute inset-2.5 h-[calc(100%-20px)] w-[calc(100%-20px)] object-contain" /></div>
         ))}
       </div>
     </section>

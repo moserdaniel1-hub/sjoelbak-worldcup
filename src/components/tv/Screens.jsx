@@ -92,7 +92,7 @@ function SponsorGrid({ items, config }) {
 }
 function SponsorTile({ media, delay = 0 }) {
   const url = useMediaUrl(media.id);
-  return <div className="anim-fadeup flex h-[200px] items-center justify-center rounded-2xl bg-white p-6 shadow-2xl" style={{ animationDelay: `${delay}s` }}>{url ? <img src={url} alt={media.name} className="max-h-full max-w-full object-contain" /> : <span className="text-center font-display text-3xl font-bold uppercase text-slate-400">{media.name.replace(/\.[a-z0-9]+$/i, '')}</span>}</div>;
+  return <div className="anim-fadeup relative flex h-[200px] items-center justify-center overflow-hidden rounded-2xl bg-white p-6 shadow-2xl" style={{ animationDelay: `${delay}s` }}>{url ? <img src={url} alt={media.name} className="absolute inset-6 h-[calc(100%-48px)] w-[calc(100%-48px)] object-contain" /> : <span className="text-center font-display text-3xl font-bold uppercase text-slate-400">{media.name.replace(/\.[a-z0-9]+$/i, '')}</span>}</div>;
 }
 
 // ---------- Fallback-Screens (wenn noch keine Medien hochgeladen sind) ----------
