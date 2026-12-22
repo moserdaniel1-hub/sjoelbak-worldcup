@@ -9,7 +9,10 @@ const pending = new Map();
 export async function storeMediaFile(file) {
   const id = uid();
   const kind = file.type.startsWith('video') ? 'video' : 'image';
-  await set(`m:${id}`, file);
+  // Als eigenständige Kopie speichern (iOS verliert sonst gelegentlich den Datei-Verweis)
+  let blob = file;
+  try { blob = new Blob([await file.arrayBuffer()], { type: file.type }); } catch { /* Original verwenden */ }
+  await set(`m:${id}`, blob);
   let duration = null;
   if (kind === 'video') duration = await probeVideoDuration(file).catch(() => null);
   return { id, name: file.name, kind, size: file.size, mime: file.type, duration, addedAt: Date.now() };
@@ -50,7 +53,12 @@ export const putMediaBlob = (id, blob) => set(`m:${id}`, blob);
 
 // Benachrichtigung, wenn ein Medium nachträglich ankommt (z. B. per Geräte-Sync)
 const arrivedListeners = new Set();
-export function notifyMediaArrived(id) { arrivedListeners.forEach((l) => l(id)); }
+const mediaChan = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('sjoelbak-media') : null;
+mediaChan?.addEventListener('message', (e) => { if (e.data?.type === 'arrived') arrivedListeners.forEach((l) => l(e.data.id)); });
+export function notifyMediaArrived(id) {
+  arrivedListeners.forEach((l) => l(id));
+  mediaChan?.postMessage({ type: 'arrived', id }); // auch TV-Fenster auf diesem Gerät aktualisieren
+}
 
 export function useMediaUrl(id) {
   const [url, setUrl] = useState(() => (id ? urlCache.get(id) || null : null));
