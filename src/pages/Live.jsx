@@ -115,7 +115,7 @@ function Countdown({ config, ended }) {
   const aEnd = active ? parseDate(active.date, active.end).getTime() : 0;
   let ev, label, running = false;
   if (active && !ended && now < aEnd) { ev = active; running = now >= aStart; label = running ? 'Läuft jetzt' : 'Nächster Event'; }
-  else { ev = nextEvent(config, now); label = 'Nächster Event'; }
+  else { ev = nextEvent(config, now, true); label = 'Nächster Event'; }
   if (!ev) return <div className="bc-glass mt-4 rounded-2xl p-4 text-center font-display text-xl font-bold uppercase"><span className="bc-gold-text">Saisonende – bis zum nächsten Worldcup!</span></div>;
   const target = parseDate(ev.date, ev.start).getTime();
   return (

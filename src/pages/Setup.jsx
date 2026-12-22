@@ -6,12 +6,13 @@ import { storeMediaFile, deleteMediaFile, useMediaUrl } from '../lib/media';
 import { exportJson, parseJsonBackup, exportResultsPdf, publicSnapshot } from '../lib/exporters';
 import { generateDemo } from '../lib/demo';
 import { BLOCK_TYPES, CATEGORY_COLORS, catColor } from '../lib/defaults';
-import { activePlaylist, blockDuration, slotMediaIds, activeIntroSlot } from '../lib/show';
+import { activePlaylist, blockDuration, slotMediaIds, activeIntroSlot, showSlot, showExtra } from '../lib/show';
 import { IntroSwitch } from '../components/admin/IntroSwitch';
 import { DeviceSyncCard } from '../components/admin/DeviceSyncCard';
 import { liveUrl, qrIsLocalOnly } from '../lib/links';
 import { uid, fmtTime, fmtDate, copyText } from '../lib/utils';
-import { Btn, Card, Field, Modal, NavTabs, PageHeader, Toggle, toast } from '../components/ui';
+import { Btn, Card, Field, Modal, NavTabs, PageHeader, Toggle, toast, Stage, useNow } from '../components/ui';
+import { BlockScreen } from '../components/tv/Screens';
 import { LiveQr, useBgUrl } from '../components/tv/Brand';
 
 const TABS = [
@@ -249,6 +250,7 @@ function SlotEditor({ state, title, slotKey, multiple, hint, keyNr, extraIdx }) 
     const stillUsed = Object.values(c.slots).some((a) => a.includes(id) && a !== ids) || c.extraKeys.some((k) => k.mediaIds.includes(id) && k.mediaIds !== ids);
     if (!stillUsed) { cfg((x) => { x.media = x.media.filter((m) => m.id !== id); }); await deleteMediaFile(id); }
   };
+  const [preview, setPreview] = useState(false);
   const block = { kind: extraIdx != null ? 'extra' : slotKey === 'intro' ? 'intro1' : slotKey, ref: extraIdx != null ? c.extraKeys[extraIdx].id : undefined, duration: c.show.playlist.find((b) => b.kind === slotKey)?.duration || c.show.playlist.find((b) => b.kind === 'intro' && slotKey === 'intro2')?.duration || 15 };
   return (
     <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-4">
@@ -274,9 +276,26 @@ function SlotEditor({ state, title, slotKey, multiple, hint, keyNr, extraIdx }) 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input ref={ref} type="file" accept="video/*,image/*" multiple={multiple} hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />
         <Btn size="sm" variant="goldOutline" onClick={() => ref.current.click()} disabled={busy > 0}>{busy > 0 ? `Speichere … (${busy})` : items.length && !multiple ? '⟳ Ersetzen' : '⬆ Datei(en) hochladen'}</Btn>
+        <Btn size="sm" variant="blueOutline" onClick={() => setPreview(true)}>👁 Vorschau</Btn>
+        <Btn size="sm" variant="dark" onClick={() => { if (extraIdx != null) showExtra(c, c.extraKeys[extraIdx]); else showSlot(c, slotKey === 'intro' ? 'intro1' : slotKey); toast('Läuft jetzt auf dem TV'); }}>📺 Jetzt auf TV zeigen</Btn>
         <span className="text-xs text-slate-500">Effektive Dauer im Ablauf: {blockDuration(c, block)} Sek.</span>
       </div>
+      <Modal open={preview} onClose={() => setPreview(false)} title={`Vorschau: ${title}`} wide>
+        {preview && <BlockPreview config={c} block={block} />}
+        <div className="mt-3 flex justify-end"><Btn variant="dark" onClick={() => setPreview(false)}>Schliessen</Btn></div>
+      </Modal>
     </div>
+  );
+}
+
+/** So sieht der Block auf dem TV aus (mit Ton) */
+function BlockPreview({ config, block }) {
+  const [startedAt] = useState(() => Date.now());
+  const now = useNow(500);
+  return (
+    <Stage className="aspect-video w-full rounded-lg bg-black">
+      <BlockScreen config={config} block={block} startedAt={startedAt} duration={blockDuration(config, block)} now={now} muted={false} />
+    </Stage>
   );
 }
 

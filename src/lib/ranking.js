@@ -152,10 +152,15 @@ export function eventStats(config, players, series, eventId) {
   };
 }
 
-export function nextEvent(config, now = Date.now()) {
+/**
+ * Nächster Event für Countdown/Ticker.
+ * Der aktive Event zählt mit, solange er noch nicht begonnen hat (z. B. Event 1 vor dem ersten Termin).
+ * excludeActive: nach „Event beenden“ den aktiven Event überspringen.
+ */
+export function nextEvent(config, now = Date.now(), excludeActive = false) {
   const sorted = [...config.events].sort((a, b) => parseDate(a.date, a.start) - parseDate(b.date, b.start));
   const active = config.events.find((e) => e.id === config.activeEventId);
-  const after = sorted.filter((e) => parseDate(e.date, e.start).getTime() > now && e.id !== active?.id);
+  const after = sorted.filter((e) => parseDate(e.date, e.start).getTime() > now && !(excludeActive && e.id === active?.id));
   if (after.length) return after[0];
   // Fallback: nächster Event nach dem aktiven in der Liste
   const idx = sorted.findIndex((e) => e.id === active?.id);

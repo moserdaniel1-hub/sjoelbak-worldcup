@@ -15,6 +15,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // Registrierung in main.jsx (mit Update-Prüfung)
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'Sjoelbak Worldcup – Turnier-App',

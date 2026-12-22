@@ -71,7 +71,7 @@ function SponsorGrid({ items, config }) {
 }
 function SponsorTile({ media, delay = 0 }) {
   const url = useMediaUrl(media.id);
-  return <div className="anim-fadeup flex h-[200px] items-center justify-center rounded-2xl bg-white p-6 shadow-2xl" style={{ animationDelay: `${delay}s` }}>{url && <img src={url} alt={media.name} className="max-h-full max-w-full object-contain" />}</div>;
+  return <div className="anim-fadeup flex h-[200px] items-center justify-center rounded-2xl bg-white p-6 shadow-2xl" style={{ animationDelay: `${delay}s` }}>{url ? <img src={url} alt={media.name} className="max-h-full max-w-full object-contain" /> : <span className="text-center font-display text-3xl font-bold uppercase text-slate-400">{media.name.replace(/\.[a-z0-9]+$/i, '')}</span>}</div>;
 }
 
 // ---------- Fallback-Screens (wenn noch keine Medien hochgeladen sind) ----------
@@ -206,7 +206,7 @@ export function EndedScreen({ data, now }) {
   const ev = config.events.find((e) => e.id === config.activeEventId);
   const rk = useMemo(() => eventRanking(data.players, data.series, config.activeEventId, config.categories), [data, config]);
   const rec = useMemo(() => records(config, data.players, data.series, config.activeEventId), [data, config]);
-  const nx = nextEvent(config, now);
+  const nx = nextEvent(config, now, true);
   const target = nx ? parseDate(nx.date, nx.start).getTime() : null;
   const later = nx ? config.events.filter((e) => e.date > nx.date) : [];
   return (
