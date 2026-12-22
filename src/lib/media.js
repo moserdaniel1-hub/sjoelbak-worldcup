@@ -11,7 +11,10 @@ export async function storeMediaFile(file) {
   const kind = file.type.startsWith('video') ? 'video' : file.type.startsWith('audio') || /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name) ? 'audio' : 'image';
   // Als eigenständige Kopie speichern (iOS verliert sonst gelegentlich den Datei-Verweis)
   let blob = file;
-  try { blob = new Blob([await file.arrayBuffer()], { type: file.type }); } catch { /* Original verwenden */ }
+  // Dateityp ergänzen, falls das Gerät keinen liefert (sonst spielt Safari Musik/Videos u. U. nicht ab)
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  const mime = file.type || { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', mov: 'video/quicktime', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' }[ext] || '';
+  try { blob = new Blob([await file.arrayBuffer()], { type: mime }); } catch { /* Original verwenden */ }
   await set(`m:${id}`, blob);
   let duration = null;
   if (kind === 'video') duration = await probeVideoDuration(file).catch(() => null);

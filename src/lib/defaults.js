@@ -94,8 +94,8 @@ export const defaultConfig = () => ({
   media: [], // {id,name,kind:'video'|'image',size,duration,mime,addedAt}
   slots: { intro: [], intro2: [], ad1: [], ad2: [], sponsors: [] },
   extraKeys: [], // {id,label,mediaIds:[],color,duration}
-  // Ruhige Hintergrundmusik bei Werbung (Bilder), Sponsoren-Wand, Countdown/Info, Pause
-  music: { enabled: true, volume: 35, mediaIds: [], duringLive: false },
+  // Ruhige Hintergrundmusik: läuft immer, pausiert nur beim Intro und bei Videos mit eigenem Ton
+  music: { enabled: true, volume: 35, mediaIds: [] },
   show: {
     autoEnabled: true,
     activeIntro: 1, // 1 oder 2: welches Intro die Intro-Taste und der Ablauf-Block „Intro“ zeigen

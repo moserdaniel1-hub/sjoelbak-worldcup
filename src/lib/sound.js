@@ -52,6 +52,7 @@ export const useUnlocked = () => useSyncExternalStore(sub, isUnlocked);
 // Musik-Wunsch der TV-Ausgabe (damit das Freischalten weiss, ob die Musik weiterlaufen soll)
 let musicWanted = false;
 export function setMusicWanted(v) { musicWanted = v; }
+export const isMusicWanted = () => musicWanted && soundOn;
 
 /** Player innerhalb eines Tipps freischalten (muss synchron aus dem Tipp/Klick heraus laufen) */
 export function unlockSound() {
