@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DeviceSyncBadge, useDeviceSync } from '../components/admin/DeviceSyncCard';
+import { SoundToggle } from '../components/SoundToggle';
+import { useSoundOn } from '../lib/sound';
 import { Link } from 'react-router-dom';
 import { useStore, dataOf, mutate, getBackupInfo } from '../lib/store';
 import { Crest, VenueLogo, StadiumBg } from '../components/tv/Brand';
@@ -35,9 +37,19 @@ function HelpModal({ open, onClose }) {
 export default function Admin() {
   const state = useStore();
   const now = useNow(500);
+  const soundOn = useSoundOn();
   const data = dataOf(state);
   const { config } = state;
-  const [mode, setMode] = useState(() => localStorage.getItem('sjb:adminMode') || 'split');
+  const [modeSaved, setMode] = useState(() => localStorage.getItem('sjb:adminMode') || 'split');
+  // Auf dem Handy (schmaler Bildschirm) passt der Split-Modus nicht → immer kompakte Admin-Ansicht
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 899px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 899px)');
+    const h = () => setNarrow(mq.matches);
+    mq.addEventListener?.('change', h);
+    return () => mq.removeEventListener?.('change', h);
+  }, []);
+  const mode = narrow ? 'admin' : modeSaved;
   const [tab, setTab] = useState('entry');
   const [selectedId, setSelectedId] = useState(null);
   const [help, setHelp] = useState(false);
@@ -74,7 +86,7 @@ export default function Admin() {
           <Toggle checked={config.show.autoEnabled} onChange={(v) => mutate((dr) => { dr.config.show.autoEnabled = v; dr.tv.anchor = Date.now(); })} label={`Show-Automatik ${config.show.autoEnabled ? '(Aktiv)' : '(Pause)'}`} />
         </div>
         <Btn variant="green" size="sm" onClick={openTvWindow}>🖥 TV-Fenster</Btn>
-        <div className="flex gap-1 rounded-lg border border-slate-600/60 bg-[#0b1730]/80 p-1">
+        <div className={`${narrow ? 'hidden' : 'flex'} gap-1 rounded-lg border border-slate-600/60 bg-[#0b1730]/80 p-1`}>
           {[['split', 'Split-Modus'], ['admin', 'Nur Admin']].map(([k, l]) => (
             <button key={k} onClick={() => setMode(k)} className={`bc-tab px-3 py-1 text-sm ${mode === k ? 'bc-tab-on' : '!border-transparent !bg-transparent'}`}>{l}</button>
           ))}
@@ -95,7 +107,7 @@ export default function Admin() {
             <div className="bc-panel-head !rounded-none flex items-center justify-center gap-2 !py-1.5 !text-base text-[#f3cf6d]">
               🖥 Live auf TV (externe Anzeige) • HDMI/AirPlay sendet dieses Bild
             </div>
-            <TvScreen state={state} now={now} muted className="min-h-0 flex-1" />
+            <div className="relative flex min-h-0 flex-1 flex-col"><TvScreen state={state} now={now} muted={!soundOn} className="min-h-0 flex-1" /><SoundToggle className="absolute right-2 top-2 z-10" /></div>
           </div>
           <div className="bc-glass flex w-[430px] shrink-0 flex-col overflow-hidden rounded-2xl xl:w-[480px]">
             {tab === 'new' ? (
@@ -155,7 +167,7 @@ export default function Admin() {
           <h2 className="bc-panel-head">TV-Steuerung & Werbung</h2>
           <div className="space-y-3 p-4">
             <div className="text-sm text-slate-300">Was läuft auf dem grossen Bildschirm?</div>
-            <div className="aspect-video overflow-hidden rounded-xl border border-[#e8c46a]/50 shadow-[0_0_18px_rgba(232,196,106,.2)]"><TvScreen state={state} now={now} muted className="h-full w-full" /></div>
+            <div className="relative aspect-video overflow-hidden rounded-xl border border-[#e8c46a]/50 shadow-[0_0_18px_rgba(232,196,106,.2)]"><TvScreen state={state} now={now} muted={!soundOn} className="h-full w-full" /><SoundToggle className="absolute right-2 top-2 z-10" /></div>
             <TvControl state={state} />
           </div>
         </section>

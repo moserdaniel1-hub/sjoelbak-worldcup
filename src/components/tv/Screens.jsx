@@ -11,16 +11,28 @@ import { Ticker } from './LiveBoard';
 function MediaItem({ media, muted, fit = 'cover' }) {
   const url = useMediaUrl(media?.id);
   const ref = useRef(null);
+  const [blocked, setBlocked] = useState(false); // Ton gewünscht, aber vom Gerät blockiert
   useEffect(() => {
     const v = ref.current;
     if (!v || !url) return;
     v.muted = muted;
+    setBlocked(false);
     const p = v.play();
-    if (p?.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); }); // Autoplay-Sperre → stumm weiter
+    if (p?.catch) p.catch(() => { v.muted = true; if (!muted) setBlocked(true); v.play().catch(() => {}); }); // Autoplay-Sperre → stumm weiter
   }, [url, muted]);
+  const unblock = (e) => {
+    e.stopPropagation();
+    const v = ref.current; if (!v) return;
+    v.muted = false; v.play().catch(() => {}); setBlocked(false);
+  };
   if (!url) return <div className="absolute inset-0 bg-black" />;
   if (media.kind === 'video')
-    return <video ref={ref} src={url} className="absolute inset-0 h-full w-full bg-black" style={{ objectFit: fit === 'cover' ? 'cover' : 'contain' }} autoPlay playsInline loop muted={muted} />;
+    return (
+      <>
+        <video ref={ref} data-tv src={url} className="absolute inset-0 h-full w-full bg-black" style={{ objectFit: fit === 'cover' ? 'cover' : 'contain' }} autoPlay playsInline loop muted={muted} />
+        {blocked && <button onClick={unblock} className="absolute bottom-[6%] left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-[3%] py-[1.2%] text-[clamp(12px,2.2vw,28px)] font-bold text-white ring-2 ring-white/60">🔊 Tippen für Ton</button>}
+      </>
+    );
   return (
     <div className="absolute inset-0 bg-black">
       <img src={url} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
