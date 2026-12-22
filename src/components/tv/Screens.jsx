@@ -11,16 +11,28 @@ import { Ticker } from './LiveBoard';
 function MediaItem({ media, muted, fit = 'cover' }) {
   const url = useMediaUrl(media?.id);
   const ref = useRef(null);
+  const [blocked, setBlocked] = useState(false); // Ton gewünscht, aber vom Gerät blockiert
   useEffect(() => {
     const v = ref.current;
     if (!v || !url) return;
     v.muted = muted;
+    setBlocked(false);
     const p = v.play();
-    if (p?.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); }); // Autoplay-Sperre → stumm weiter
+    if (p?.catch) p.catch(() => { v.muted = true; if (!muted) setBlocked(true); v.play().catch(() => {}); }); // Autoplay-Sperre → stumm weiter
   }, [url, muted]);
+  const unblock = (e) => {
+    e.stopPropagation();
+    const v = ref.current; if (!v) return;
+    v.muted = false; v.play().catch(() => {}); setBlocked(false);
+  };
   if (!url) return <div className="absolute inset-0 bg-black" />;
   if (media.kind === 'video')
-    return <video ref={ref} src={url} className="absolute inset-0 h-full w-full bg-black" style={{ objectFit: fit === 'cover' ? 'cover' : 'contain' }} autoPlay playsInline loop muted={muted} />;
+    return (
+      <>
+        <video ref={ref} data-tv src={url} className="absolute inset-0 h-full w-full bg-black" style={{ objectFit: fit === 'cover' ? 'cover' : 'contain' }} autoPlay playsInline loop muted={muted} />
+        {blocked && <button onClick={unblock} className="absolute bottom-[6%] left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-[3%] py-[1.2%] text-[clamp(12px,2.2vw,28px)] font-bold text-white ring-2 ring-white/60">🔊 Tippen für Ton</button>}
+      </>
+    );
   return (
     <div className="absolute inset-0 bg-black">
       <img src={url} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
@@ -36,23 +48,30 @@ function Slideshow({ items, duration, startedAt, now, muted }) {
   return <MediaItem key={items[idx].id + idx} media={items[idx]} muted={muted} />;
 }
 
+const SPONSOR_SLOTS = 8; // mindestens 4 × 2 Felder
+
 function SponsorGrid({ items, config }) {
+  // Lücken auffüllen: Logos abwechselnd wiederholen (1, 2, 1, 2 …), damit die Wand nie leer wirkt
+  const count = Math.max(SPONSOR_SLOTS, Math.ceil(items.length / 4) * 4);
+  const n = items.length;
+  // bei 2 (oder 4) Logos jede Reihe um eins versetzen → Schachbrett statt gleicher Spalten
+  const tiles = Array.from({ length: count }, (_, i) => items[(i + (4 % n === 0 && n > 1 ? Math.floor(i / 4) : 0)) % n]);
   return (
     <div className="relative h-full w-full overflow-hidden text-white">
       <StadiumBg config={config} />
       <div className="relative flex h-full flex-col items-center justify-center gap-10 p-20">
         <h2 className="font-display text-[80px] font-extrabold uppercase tracking-wide text-amber-400">Danke an unsere Sponsoren</h2>
         <div className="grid w-full grid-cols-4 gap-8">
-          {items.map((m) => <SponsorTile key={m.id} media={m} />)}
+          {tiles.map((m, i) => <SponsorTile key={m.id + '-' + i} media={m} delay={i * 0.08} />)}
         </div>
         <div className="font-display text-[34px] uppercase text-slate-300">{config.title}</div>
       </div>
     </div>
   );
 }
-function SponsorTile({ media }) {
+function SponsorTile({ media, delay = 0 }) {
   const url = useMediaUrl(media.id);
-  return <div className="flex h-[200px] items-center justify-center rounded-2xl bg-white p-6 shadow-2xl">{url && <img src={url} alt={media.name} className="max-h-full max-w-full object-contain" />}</div>;
+  return <div className="anim-fadeup flex h-[200px] items-center justify-center rounded-2xl bg-white p-6 shadow-2xl" style={{ animationDelay: `${delay}s` }}>{url && <img src={url} alt={media.name} className="max-h-full max-w-full object-contain" />}</div>;
 }
 
 // ---------- Fallback-Screens (wenn noch keine Medien hochgeladen sind) ----------
@@ -334,7 +353,7 @@ export function BlockScreen({ config, block, startedAt, duration, now, muted }) 
   const items = slotMediaIds(config, block).map((id) => config.media.find((m) => m.id === id)).filter(Boolean);
   if (block.kind === 'sponsors') {
     const imgs = items.filter((m) => m.kind === 'image');
-    if (imgs.length > 1) return <SponsorGrid items={imgs} config={config} />;
+    if (imgs.length >= 1) return <SponsorGrid items={imgs} config={config} />; // auch ein einzelnes Logo als Sponsoren-Wand
   }
   if (items.length) return <div className="relative h-full w-full bg-black"><Slideshow items={items} duration={duration} startedAt={startedAt} now={now} muted={muted} /></div>;
   if (['intro', 'intro1', 'intro2'].includes(block.kind)) return <IntroFallback config={config} startedAt={startedAt} now={now} />;

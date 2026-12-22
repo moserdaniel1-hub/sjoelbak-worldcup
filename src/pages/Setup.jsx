@@ -45,7 +45,7 @@ export default function Setup() {
           {tab === 'tenants' && <TenantsTab state={state} />}
         </div>
       </div>
-      <footer className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-amber-500/60 bg-slate-950/95 px-6 py-3 text-sm text-slate-400 backdrop-blur">
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-amber-500/60 bg-slate-950/95 py-3 pl-36 pr-6 text-sm text-slate-400 backdrop-blur">
         ✓ Änderungen werden automatisch gespeichert und sofort auf Admin & TV übernommen
         {bk.lastSavedAt ? ` • Gespeichert ${fmtTime(bk.lastSavedAt)}` : ''} • Backup in {bk.idbOk ? 'IndexedDB' : 'localStorage'} aktiv{bk.lastBackupAt ? ` (letztes ${fmtTime(bk.lastBackupAt)})` : ''}
       </footer>
@@ -211,8 +211,21 @@ function Rules({ state }) {
 // ---------------------------------------------------------------- Medien
 function MediaThumb({ media }) {
   const url = useMediaUrl(media.id);
+  const [open, setOpen] = useState(false);
   if (!url) return <div className="h-full w-full bg-slate-800" />;
-  return media.kind === 'video' ? <video src={url} muted className="h-full w-full object-cover" preload="metadata" /> : <img src={url} className="h-full w-full object-cover" />;
+  return (
+    <>
+      <button type="button" className="block h-full w-full" onClick={() => setOpen(true)} title="Ansehen (mit Ton)">
+        {media.kind === 'video' ? <video src={`${url}#t=0.5`} muted playsInline className="pointer-events-none h-full w-full object-cover" preload="metadata" /> : <img src={url} className="h-full w-full object-cover" />}
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title={media.name} wide>
+        {open && (media.kind === 'video'
+          ? <video src={url} controls autoPlay playsInline className="max-h-[70vh] w-full rounded-lg bg-black" />
+          : <img src={url} className="mx-auto max-h-[70vh] rounded-lg bg-white object-contain" />)}
+        <div className="mt-3 flex justify-end"><Btn variant="dark" onClick={() => setOpen(false)}>Schliessen</Btn></div>
+      </Modal>
+    </>
+  );
 }
 
 function SlotEditor({ state, title, slotKey, multiple, hint, keyNr, extraIdx }) {
@@ -247,7 +260,7 @@ function SlotEditor({ state, title, slotKey, multiple, hint, keyNr, extraIdx }) 
       <div className="mt-3 flex flex-wrap gap-3">
         {items.map((m) => (
           <div key={m.id} className="w-56 overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
-            <div className="relative aspect-video"><MediaThumb media={m} />{m.kind === 'video' && <span className="absolute inset-0 flex items-center justify-center text-4xl text-white/80">▶</span>}</div>
+            <div className="relative aspect-video"><MediaThumb media={m} />{m.kind === 'video' && <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-4xl text-white/80">▶</span>}</div>
             <div className="p-2 text-xs">
               <div className="truncate font-semibold text-slate-200" title={m.name}>{m.name}</div>
               <div className="text-slate-400">{m.kind === 'video' ? `Video${m.duration ? ` • ${m.duration} Sek.` : ''}` : 'Bild'} • {(m.size / 1048576).toFixed(1)} MB</div>
