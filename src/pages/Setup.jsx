@@ -299,6 +299,64 @@ function BlockPreview({ config, block }) {
   );
 }
 
+/** Ruhige Hintergrundmusik für Werbung, Sponsoren-Wand, Countdown & Pause */
+function MusicCard({ state }) {
+  const c = state.config;
+  const m = c.music || {};
+  const ref = useRef();
+  const [busy, setBusy] = useState(false);
+  const setMusic = (fn) => cfg((x) => { x.music = { ...(x.music || {}) }; fn(x.music); });
+  const tracks = (m.mediaIds || []).map((id) => c.media.find((x) => x.id === id)).filter(Boolean);
+  const upload = async (files) => {
+    setBusy(true);
+    const metas = [];
+    for (const f of [...files]) metas.push(await storeMediaFile(f));
+    cfg((x) => { x.media.push(...metas); x.music = { ...(x.music || {}), mediaIds: [...(x.music?.mediaIds || []), ...metas.map((y) => y.id)] }; });
+    setBusy(false);
+    toast(`${metas.length} Musik-Datei(en) gespeichert`);
+  };
+  const remove = async (id) => {
+    cfg((x) => { x.music.mediaIds = x.music.mediaIds.filter((y) => y !== id); x.media = x.media.filter((y) => y.id !== id); });
+    await deleteMediaFile(id);
+  };
+  return (
+    <Card title="🎵 Hintergrundmusik" accent>
+      <div className="space-y-4">
+        <p className="text-sm text-slate-400">Ruhige Musik, damit es nie still ist: läuft bei Werbung mit Bildern, der Sponsoren-Wand, dem Countdown/Info und in der Pause – und blendet sich bei Videos mit eigenem Ton automatisch aus. Ohne eigene Musik spielt eine mitgelieferte, lizenzfreie Ambient-Melodie.</p>
+        <Toggle checked={m.enabled !== false} onChange={(v) => setMusic((x) => { x.enabled = v; })} label="Hintergrundmusik einschalten" />
+        <label className="block text-sm">
+          <span className="text-slate-300">Lautstärke: {m.volume ?? 35} %</span>
+          <input type="range" min="5" max="100" step="5" value={m.volume ?? 35} onChange={(e) => setMusic((x) => { x.volume = Number(e.target.value); })} className="mt-1 w-full accent-amber-500" />
+        </label>
+        <Toggle checked={!!m.duringLive} onChange={(v) => setMusic((x) => { x.duringLive = v; })} label="Auch während der Rangliste spielen" hint="Standard: aus – bei der Rangliste bleibt es ruhig." />
+        <div className="rounded-xl border border-slate-700">
+          <div className="border-b border-slate-700 px-3 py-2 text-xs font-semibold uppercase text-slate-400">Eigene Musik ({tracks.length}) – läuft der Reihe nach</div>
+          {tracks.map((t) => (
+            <div key={t.id} className="flex flex-wrap items-center gap-3 border-b border-slate-800 px-3 py-2 text-sm last:border-0">
+              <span>🎵</span><span className="min-w-0 flex-1 truncate">{t.name}</span>
+              <MusicPreview id={t.id} />
+              <button onClick={() => remove(t.id)} className="text-red-400">🗑</button>
+            </div>
+          ))}
+          {!tracks.length && (
+            <div className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm text-slate-400">
+              <span className="flex-1">Mitgelieferte Ambient-Melodie (64 Sek., Endlosschleife)</span>
+              <audio src={`${import.meta.env.BASE_URL}music/ambient.mp3`} controls preload="none" className="h-9 max-w-full" />
+            </div>
+          )}
+        </div>
+        <input ref={ref} type="file" accept="audio/*,.mp3,.m4a" multiple hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />
+        <Btn size="sm" variant="goldOutline" disabled={busy} onClick={() => ref.current.click()}>{busy ? 'Speichere …' : '⬆ Eigene Musik hochladen (MP3)'}</Btn>
+        <p className="text-xs text-slate-500">Tipp: Nur Musik verwenden, die ihr öffentlich abspielen dürft (z. B. lizenzfreie Musik). Auf dem iPad startet der Ton nach dem Öffnen der App mit dem ersten Antippen.</p>
+      </div>
+    </Card>
+  );
+}
+function MusicPreview({ id }) {
+  const url = useMediaUrl(id);
+  return url ? <audio src={url} controls preload="none" className="h-9 max-w-full" /> : null;
+}
+
 function MediaTab({ state }) {
   const c = state.config;
   const total = c.media.reduce((a, m) => a + (m.size || 0), 0);
@@ -334,6 +392,7 @@ function MediaTab({ state }) {
           {!c.extraKeys.length && <p className="text-sm text-slate-500">Noch keine Zusatz-Tasten. Beliebige Medien lassen sich hier auf Schnelltasten 5–7 legen.</p>}
         </div>
       </Card>
+      <MusicCard state={state} />
     </div>
   );
 }

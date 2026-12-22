@@ -5,7 +5,26 @@ import { dataOf, mutate } from './store';
 import { BLOCK_TYPES } from './defaults';
 import { uid } from './utils';
 
-export const activePlaylist = (config) => (config.show.playlist || []).filter((b) => b.enabled !== false && b.duration > 0);
+const imagesOf = (config, ids) => (ids || []).filter((id) => config.media.find((m) => m.id === id)?.kind === 'image');
+/** Logos für die Sponsoren-Wand: eigene Logos, sonst die Bilder aus „Werbung 2“ */
+export function sponsorWallIds(config) {
+  const own = imagesOf(config, config.slots?.sponsors);
+  return own.length ? own : imagesOf(config, config.slots?.ad2);
+}
+/** Blöcke ohne Inhalt nicht abspielen (keine leeren Sponsoren-Wände; nur EINE Wand mit Logos) */
+function hasContent(config, b) {
+  if (b.kind === 'sponsors') return sponsorWallIds(config).length > 0;
+  if (b.kind === 'ad2') {
+    const ids = config.slots?.ad2 || [];
+    if (!ids.length) return false;
+    // Nur Logos in „Werbung 2“ und keine eigenen Wand-Logos → die Wand zeigt sie schon, Slideshow nicht doppelt zeigen
+    const onlyImages = ids.every((id) => config.media.find((m) => m.id === id)?.kind === 'image');
+    return !(onlyImages && !imagesOf(config, config.slots?.sponsors).length && config.show.playlist?.some((x) => x.kind === 'sponsors' && x.enabled !== false));
+  }
+  if (b.kind === 'extra') return (config.extraKeys.find((k) => k.id === b.ref)?.mediaIds || []).length > 0;
+  return true; // Intro, Werbung 1, Info: eigene gebrandete Ersatz-Screens
+}
+export const activePlaylist = (config) => (config.show.playlist || []).filter((b) => b.enabled !== false && b.duration > 0 && hasContent(config, b));
 
 /** Welches Intro gerade aktiv ist (2 nur, wenn dafür auch ein Medium hochgeladen ist) */
 export function activeIntroSlot(config) {

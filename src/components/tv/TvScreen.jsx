@@ -5,6 +5,7 @@ import LiveBoard from './LiveBoard';
 import { BlockScreen, PauseScreen, EndedScreen, WorldcupScreen, InfoSlide, IntroFallback } from './Screens';
 import { LiveQr } from './Brand';
 import { Stage } from '../ui';
+import { BackgroundMusic, musicActive } from './BackgroundMusic';
 
 /** Komplette TV-Ausgabe (1920×1080, skaliert) – identisch in /tv und Split-Vorschau */
 export default function TvScreen({ state, now, muted = false, className = '' }) {
@@ -41,6 +42,7 @@ export default function TvScreen({ state, now, muted = false, className = '' }) 
             <LiveQr config={config} size={92} />
           </div>
         )}
+        <BackgroundMusic config={config} active={musicActive(config, r)} muted={muted} />
         {state.testMode && <div className="absolute right-6 top-4 rounded-lg bg-fuchsia-600 px-4 py-1 font-display text-[26px] font-bold uppercase text-white shadow-xl">Testlauf</div>}
       </div>
     </Stage>

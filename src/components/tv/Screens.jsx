@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaUrl } from '../../lib/media';
-import { getSharedVideo, unlockSound } from '../../lib/sound';
-import { slotMediaIds } from '../../lib/show';
+import { getSharedVideo, unlockSound, useUnlocked } from '../../lib/sound';
+import { slotMediaIds, sponsorWallIds } from '../../lib/show';
 import { eventRanking, nextEvent, newsflash, tickerItems, records, worldcupStandings, wcCell, isEventEnded } from '../../lib/ranking';
 import { catColor } from '../../lib/defaults';
 import { displayName, fmtDate, fmtMoney, parseDate } from '../../lib/utils';
@@ -31,6 +31,9 @@ function MutedVideo({ url, fit }) {
 function SoundVideo({ url, fit }) {
   const holder = useRef(null);
   const [blocked, setBlocked] = useState(false);
+  const unlocked = useUnlocked();
+  // Nach dem Freischalten (Antippen irgendwo) läuft der Player mit Ton weiter → Hinweis ausblenden
+  useEffect(() => { if (unlocked && !getSharedVideo().muted) setBlocked(false); }, [unlocked]);
   useEffect(() => {
     const v = getSharedVideo();
     const box = holder.current;
@@ -369,10 +372,9 @@ export function WorldcupScreen({ data }) {
 export function BlockScreen({ config, block, startedAt, duration, now, muted }) {
   if (block.kind === 'info') return <InfoSlide config={config} now={now} />;
   const items = slotMediaIds(config, block).map((id) => config.media.find((m) => m.id === id)).filter(Boolean);
-  if (block.kind === 'sponsors') {
-    let imgs = items.filter((m) => m.kind === 'image');
-    // Leere Logo-Wand? Dann die Bilder aus „Werbung 2: Sponsoren“ verwenden
-    if (!imgs.length) imgs = (config.slots.ad2 || []).map((id) => config.media.find((m) => m.id === id)).filter((m) => m && m.kind === 'image');
+  // Sponsoren-Wand (auch wenn „Werbung 2“ leer ist und von Hand gestartet wird: lieber die Wand als leere Platzhalter)
+  if (block.kind === 'sponsors' || (block.kind === 'ad2' && !items.length)) {
+    const imgs = sponsorWallIds(config).map((id) => config.media.find((m) => m.id === id));
     if (imgs.length >= 1) return <SponsorGrid items={imgs} config={config} />; // auch ein einzelnes Logo als Sponsoren-Wand
   }
   if (items.length) return <div className="relative h-full w-full bg-black"><Slideshow items={items} duration={duration} startedAt={startedAt} now={now} muted={muted} /></div>;

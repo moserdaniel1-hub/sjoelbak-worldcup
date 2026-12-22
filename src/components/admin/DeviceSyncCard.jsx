@@ -49,7 +49,7 @@ function MediaList({ config, media }) {
           const [txt, cls] = MEDIA_LABEL[ms?.st] || ['… wird geprüft', 'text-slate-400'];
           return (
             <div key={m.id} className="flex flex-wrap items-center gap-x-3 border-b border-slate-800 px-3 py-1.5 text-sm last:border-0">
-              <span>{m.kind === 'video' ? '🎬' : '🖼'}</span>
+              <span>{m.kind === 'video' ? '🎬' : m.kind === 'audio' ? '🎵' : '🖼'}</span>
               <span className="min-w-0 flex-1 truncate text-slate-200">{m.name}</span>
               <span className="text-xs text-slate-500">{m.size ? `${(m.size / 1048576).toFixed(1)} MB` : ''}</span>
               <span className={`text-xs ${cls}`} title={ms?.msg || ''}>{txt}{ms?.msg ? `: ${ms.msg}` : ''}</span>

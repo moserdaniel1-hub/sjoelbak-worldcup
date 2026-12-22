@@ -94,6 +94,8 @@ export const defaultConfig = () => ({
   media: [], // {id,name,kind:'video'|'image',size,duration,mime,addedAt}
   slots: { intro: [], intro2: [], ad1: [], ad2: [], sponsors: [] },
   extraKeys: [], // {id,label,mediaIds:[],color,duration}
+  // Ruhige Hintergrundmusik bei Werbung (Bilder), Sponsoren-Wand, Countdown/Info, Pause
+  music: { enabled: true, volume: 35, mediaIds: [], duringLive: false },
   show: {
     autoEnabled: true,
     activeIntro: 1, // 1 oder 2: welches Intro die Intro-Taste und der Ablauf-Block „Intro“ zeigen
@@ -139,6 +141,7 @@ export function migrate(s) {
   const out = { ...base, ...s };
   out.config = { ...base.config, ...(s.config || {}) };
   out.config.show = { ...base.config.show, ...(s.config?.show || {}) };
+  out.config.music = { ...base.config.music, ...(s.config?.music || {}) };
   out.config.slots = { ...base.config.slots, ...(s.config?.slots || {}) };
   out.config.sync = { ...base.config.sync, ...(s.config?.sync || {}) };
   out.real = { ...emptyData(), ...(s.real || {}) };
