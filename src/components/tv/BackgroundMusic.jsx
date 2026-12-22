@@ -9,9 +9,11 @@ export const DEFAULT_MUSIC = `${import.meta.env.BASE_URL}music/ambient.mp3`;
 export function musicActive(config, r) {
   const m = config.music;
   if (!m?.enabled || !r) return false;
-  if (['info', 'pause', 'warmup-empty'].includes(r.screen)) return true;
+  if (['info', 'pause'].includes(r.screen)) return true;
+  if (r.screen === 'warmup-empty') return false; // Intro-Ersatz: keine Musik
   if (['live', 'ended', 'worldcup'].includes(r.screen)) return !!m.duringLive;
   if (r.screen === 'block' && r.block) {
+    if (['intro', 'intro1', 'intro2'].includes(r.block.kind)) return false; // Intro hat eigenen Sound
     if (r.block.kind === 'info' || r.block.kind === 'sponsors') return true;
     const ids = slotMediaIds(config, r.block);
     const hasVideo = ids.some((id) => config.media.find((x) => x.id === id)?.kind === 'video');

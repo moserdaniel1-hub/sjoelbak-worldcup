@@ -134,23 +134,6 @@ function VenueFallback({ config }) {
   );
 }
 
-function SponsorFallback({ config }) {
-  return (
-    <div className="relative h-full w-full overflow-hidden text-white">
-      <StadiumBg config={config} />
-      <div className="relative flex h-full flex-col items-center justify-center gap-12">
-        <h2 className="font-display text-[86px] font-extrabold uppercase text-amber-400">Sponsoren & Partner</h2>
-        <div className="grid grid-cols-4 gap-8">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="flex h-[150px] w-[340px] items-center justify-center rounded-2xl border-2 border-dashed border-amber-500/50 bg-slate-950/60 font-display text-[34px] uppercase text-slate-400">Ihr Logo hier</div>
-          ))}
-        </div>
-        <div className="font-display text-[38px] uppercase text-slate-200">Sponsor werden? Fragen Sie beim {config.venueName}-Team!</div>
-      </div>
-    </div>
-  );
-}
-
 export function InfoSlide({ config, now }) {
   const nx = nextEvent(config, now);
   const target = nx ? parseDate(nx.date, nx.start).getTime() : null;
@@ -380,7 +363,11 @@ export function BlockScreen({ config, block, startedAt, duration, now, muted }) 
   if (items.length) return <div className="relative h-full w-full bg-black"><Slideshow items={items} duration={duration} startedAt={startedAt} now={now} muted={muted} /></div>;
   if (['intro', 'intro1', 'intro2'].includes(block.kind)) return <IntroFallback config={config} startedAt={startedAt} now={now} />;
   if (block.kind === 'ad1') return <VenueFallback config={config} />;
-  return <SponsorFallback config={config} />;
+  // Kein Inhalt (z. B. leere Zusatz-Taste): lieber die Sponsoren-Wand mit echten Logos, sonst Countdown/Info –
+  // niemals leere Platzhalter-Felder
+  const wall = sponsorWallIds(config).map((id) => config.media.find((m) => m.id === id));
+  if (wall.length) return <SponsorGrid items={wall} config={config} />;
+  return <InfoSlide config={config} now={now} />;
 }
 
 export { Ticker };

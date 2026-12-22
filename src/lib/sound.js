@@ -31,30 +31,18 @@ export function getSharedAudio() {
   return sharedAudio;
 }
 
-// Lautstärke über Web Audio (auf iPhone/iPad ist audio.volume fest auf 100 %)
-let ctx = null;
-let gain = null;
+// Musik-Lautstärke direkt am Player (Web Audio wird bewusst NICHT verwendet: iPhone/iPad schalten
+// Web-Audio-Ton im Lautlos-Modus stumm, normale Player nicht). Auf iOS ist die Lautstärke fest –
+// dort bestimmt die Gerätelautstärke; die mitgelieferte Musik ist deshalb bereits leise gemischt.
 let level = 0;
-function ensureAudioGraph() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  try {
-    ctx = new AC();
-    const src = ctx.createMediaElementSource(getSharedAudio());
-    gain = ctx.createGain();
-    gain.gain.value = level;
-    src.connect(gain).connect(ctx.destination);
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  } catch { ctx = null; gain = null; }
-}
-/** Musik-Lautstärke 0…1 */
 export function setMusicLevel(v) {
   level = v;
-  if (gain) gain.gain.value = v;
-  else getSharedAudio().volume = v;
+  try { getSharedAudio().volume = v; } catch { /* iOS: fest */ }
 }
 export const getMusicLevel = () => level;
+
+// iOS 17+: Ton als „Wiedergabe“ behandeln (spielt auch im Lautlos-Modus, wie ein Video)
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* */ }
 
 export const getSoundOn = () => soundOn;
 export const isUnlocked = () => unlocked;
@@ -72,7 +60,6 @@ export function unlockSound() {
     v.muted = false;
     const p = v.play(); if (p?.catch) p.catch(() => {}); // ohne Quelle schlägt play() fehl – die Freischaltung gilt trotzdem
   }
-  ensureAudioGraph();
   const a = getSharedAudio();
   const pa = a.play();
   if (pa?.catch) pa.catch(() => {});
