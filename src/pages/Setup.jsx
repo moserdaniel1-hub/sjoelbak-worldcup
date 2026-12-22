@@ -13,6 +13,7 @@ import { liveUrl, qrIsLocalOnly } from '../lib/links';
 import { uid, fmtTime, fmtDate, copyText } from '../lib/utils';
 import { Btn, Card, Field, Modal, NavTabs, PageHeader, Toggle, toast, Stage, useNow } from '../components/ui';
 import { BlockScreen } from '../components/tv/Screens';
+import { BackgroundMusic, musicActive } from '../components/tv/BackgroundMusic';
 import { LiveQr, useBgUrl } from '../components/tv/Brand';
 
 const TABS = [
@@ -295,6 +296,7 @@ function BlockPreview({ config, block }) {
   return (
     <Stage className="aspect-video w-full rounded-lg bg-black">
       <BlockScreen config={config} block={block} startedAt={startedAt} duration={blockDuration(config, block)} now={now} muted={false} />
+      <BackgroundMusic config={config} active={musicActive(config, { screen: 'block', block })} muted={false} />
     </Stage>
   );
 }
