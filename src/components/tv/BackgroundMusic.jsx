@@ -5,21 +5,20 @@ import { slotMediaIds } from '../../lib/show';
 
 export const DEFAULT_MUSIC = `${import.meta.env.BASE_URL}music/ambient.mp3`;
 
-/** Soll gerade Musik laufen? (nicht während Videos mit eigenem Ton) */
+/**
+ * Soll gerade Musik laufen? Immer – auch bei der Rangliste – ausser beim Intro (Intro 1/2 und Intro-Ersatz)
+ * und bei Video-Clips mit eigenem Ton. Danach läuft die Musik an derselben Stelle weiter.
+ */
 export function musicActive(config, r) {
-  const m = config.music;
-  if (!m?.enabled || !r) return false;
-  if (['info', 'pause'].includes(r.screen)) return true;
-  if (r.screen === 'warmup-empty') return false; // Intro-Ersatz: keine Musik
-  if (['live', 'ended', 'worldcup'].includes(r.screen)) return !!m.duringLive;
+  if (!config.music?.enabled || !r) return false;
+  if (r.screen === 'warmup-empty') return false; // Intro-Ersatz
   if (r.screen === 'block' && r.block) {
     if (['intro', 'intro1', 'intro2'].includes(r.block.kind)) return false; // Intro hat eigenen Sound
     if (r.block.kind === 'info' || r.block.kind === 'sponsors') return true;
     const ids = slotMediaIds(config, r.block);
-    const hasVideo = ids.some((id) => config.media.find((x) => x.id === id)?.kind === 'video');
-    return !hasVideo; // Bilder/Logos oder Ersatz-Screen → Musik; Videos haben eigenen Ton
+    return !ids.some((id) => config.media.find((x) => x.id === id)?.kind === 'video'); // Werbe-Video mit Ton → Pause
   }
-  return false;
+  return true; // Rangliste, Tagessieger, Worldcup-Stand, Countdown, Pause
 }
 
 const typedUrls = new Map();
