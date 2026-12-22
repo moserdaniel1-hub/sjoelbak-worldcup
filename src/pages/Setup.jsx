@@ -315,8 +315,8 @@ function MediaTab({ state }) {
             </div>
           </div>
           <SlotEditor state={state} title={`Werbung 1: ${c.venueName}`} slotKey="ad1" keyNr={2} hint="Spot oder Flyer des Gastgebers" />
-          <SlotEditor state={state} title="Werbung 2: Sponsoren (Slideshow)" slotKey="ad2" keyNr={3} multiple hint="Mehrere Bilder/Clips → automatische Rotation" />
-          <SlotEditor state={state} title="Sponsoren-Banner (Logo-Wand)" slotKey="sponsors" keyNr={4} multiple hint="Mehrere Logos → Raster mit allen Sponsoren" />
+          <SlotEditor state={state} title="Werbung 2: Sponsoren-Slideshow" slotKey="ad2" keyNr={3} multiple hint="Bilder/Clips laufen nacheinander im Vollbild. Diese Logos erscheinen auch auf der Logo-Wand, solange dort nichts hochgeladen ist." />
+          <SlotEditor state={state} title="Sponsoren-Logo-Wand (alle Logos gleichzeitig)" slotKey="sponsors" keyNr={4} multiple hint="Ein Logo pro Sponsor (mehrere auf einmal auswählbar). Die Wand hat mindestens 8 Felder, Lücken werden abwechselnd aufgefüllt. Leer = Logos aus „Werbung 2“." />
         </div>
       </Card>
       <Card title="Weitere Videos / Werbung (Schnelltasten 5–7)" accent right={c.extraKeys.length < 3 && <Btn size="sm" variant="goldOutline" onClick={() => cfg((x) => { x.extraKeys.push({ id: uid(), label: `Clip ${x.extraKeys.length + 1}`, mediaIds: [], duration: 15 }); })}>＋ Weiteres Video / Werbung</Btn>}>

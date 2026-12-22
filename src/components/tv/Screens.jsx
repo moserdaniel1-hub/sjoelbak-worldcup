@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaUrl } from '../../lib/media';
+import { getSharedVideo, unlockSound } from '../../lib/sound';
 import { slotMediaIds } from '../../lib/show';
 import { eventRanking, nextEvent, newsflash, tickerItems, records, worldcupStandings, wcCell, isEventEnded } from '../../lib/ranking';
 import { catColor } from '../../lib/defaults';
@@ -10,33 +11,50 @@ import { Ticker } from './LiveBoard';
 /** Einzelnes Medium (Video oder Bild) im Vollbild */
 function MediaItem({ media, muted, fit = 'cover' }) {
   const url = useMediaUrl(media?.id);
-  const ref = useRef(null);
-  const [blocked, setBlocked] = useState(false); // Ton gewünscht, aber vom Gerät blockiert
-  useEffect(() => {
-    const v = ref.current;
-    if (!v || !url) return;
-    v.muted = muted;
-    setBlocked(false);
-    const p = v.play();
-    if (p?.catch) p.catch(() => { v.muted = true; if (!muted) setBlocked(true); v.play().catch(() => {}); }); // Autoplay-Sperre → stumm weiter
-  }, [url, muted]);
-  const unblock = (e) => {
-    e.stopPropagation();
-    const v = ref.current; if (!v) return;
-    v.muted = false; v.play().catch(() => {}); setBlocked(false);
-  };
   if (!url) return <div className="absolute inset-0 bg-black" />;
-  if (media.kind === 'video')
-    return (
-      <>
-        <video ref={ref} data-tv src={url} className="absolute inset-0 h-full w-full bg-black" style={{ objectFit: fit === 'cover' ? 'cover' : 'contain' }} autoPlay playsInline loop muted={muted} />
-        {blocked && <button onClick={unblock} className="absolute bottom-[6%] left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-[3%] py-[1.2%] text-[clamp(12px,2.2vw,28px)] font-bold text-white ring-2 ring-white/60">🔊 Tippen für Ton</button>}
-      </>
-    );
+  if (media.kind === 'video') return muted ? <MutedVideo url={url} fit={fit} /> : <SoundVideo url={url} fit={fit} />;
   return (
     <div className="absolute inset-0 bg-black">
       <img src={url} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
       <img src={url} alt="" className="anim-kenburns absolute inset-0 h-full w-full object-contain" />
+    </div>
+  );
+}
+
+function MutedVideo({ url, fit }) {
+  const ref = useRef(null);
+  useEffect(() => { const v = ref.current; if (v) { v.muted = true; v.play().catch(() => {}); } }, [url]);
+  return <video ref={ref} src={url} className="absolute inset-0 h-full w-full bg-black" style={{ objectFit: fit === 'cover' ? 'cover' : 'contain' }} autoPlay playsInline loop muted />;
+}
+
+/** Video mit Ton: benutzt den gemeinsamen (einmal freigeschalteten) Player */
+function SoundVideo({ url, fit }) {
+  const holder = useRef(null);
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    const v = getSharedVideo();
+    const box = holder.current;
+    if (!box) return undefined;
+    box.appendChild(v);
+    v.style.objectFit = fit === 'cover' ? 'cover' : 'contain';
+    if (v.getAttribute('src') !== url) v.src = url;
+    v.currentTime = 0;
+    v.muted = false;
+    setBlocked(false);
+    v.play().catch((e) => {
+      if (e?.name !== 'NotAllowedError') return; // z. B. kurz unterbrochen – kein Grund für stumm
+      v.muted = true; setBlocked(true); v.play().catch(() => {}); // Gerät blockiert Ton → stumm weiter
+    });
+    return () => { v.pause(); if (v.parentNode === box) box.removeChild(v); };
+  }, [url, fit]);
+  const unblock = (e) => {
+    e.stopPropagation();
+    unlockSound();
+    setBlocked(false);
+  };
+  return (
+    <div ref={holder} className="absolute inset-0 bg-black">
+      {blocked && <button onClick={unblock} className="absolute bottom-[6%] left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-[3%] py-[1.2%] text-[clamp(12px,2.2vw,28px)] font-bold text-white ring-2 ring-white/60">🔊 Tippen für Ton</button>}
     </div>
   );
 }
@@ -352,7 +370,9 @@ export function BlockScreen({ config, block, startedAt, duration, now, muted }) 
   if (block.kind === 'info') return <InfoSlide config={config} now={now} />;
   const items = slotMediaIds(config, block).map((id) => config.media.find((m) => m.id === id)).filter(Boolean);
   if (block.kind === 'sponsors') {
-    const imgs = items.filter((m) => m.kind === 'image');
+    let imgs = items.filter((m) => m.kind === 'image');
+    // Leere Logo-Wand? Dann die Bilder aus „Werbung 2: Sponsoren“ verwenden
+    if (!imgs.length) imgs = (config.slots.ad2 || []).map((id) => config.media.find((m) => m.id === id)).filter((m) => m && m.kind === 'image');
     if (imgs.length >= 1) return <SponsorGrid items={imgs} config={config} />; // auch ein einzelnes Logo als Sponsoren-Wand
   }
   if (items.length) return <div className="relative h-full w-full bg-black"><Slideshow items={items} duration={duration} startedAt={startedAt} now={now} muted={muted} /></div>;
