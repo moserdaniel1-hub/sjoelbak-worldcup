@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { useStore } from '../lib/store';
 import { liveUrl, qrIsLocalOnly } from '../lib/links';
-import { Crest } from '../components/tv/Brand';
+import { Crest, DEFAULT_LOGO } from '../components/tv/Brand';
+import { getMediaBlob } from '../lib/media';
 import { fmtDate, copyText } from '../lib/utils';
 import { toast } from '../components/ui';
 
@@ -51,7 +52,7 @@ export default function QrPrint() {
                 className="rounded-lg bg-emerald-500 px-4 py-2.5 font-bold text-slate-900">📤 Link teilen (WhatsApp, SMS, Mail …)</button>
             )}
             <button onClick={async () => { await copyText(url); toast('Link kopiert'); }} className="rounded-lg border border-slate-500 px-4 py-2.5 font-semibold">📋 Link kopieren</button>
-            <button onClick={() => downloadQr(c.title)} className="rounded-lg border border-slate-500 px-4 py-2.5 font-semibold">🖼 QR-Code als Bild speichern</button>
+            <button onClick={() => downloadQr(c, dates)} className="rounded-lg border border-slate-500 px-4 py-2.5 font-semibold">🖼 Plakat als Bild speichern / senden</button>
           </div>
         </div>
       </div>
@@ -86,22 +87,69 @@ function Card({ c, url, qr, big, small, dates, dashed }) {
   );
 }
 
-/** QR-Code als PNG-Bild (zum Versenden oder für eigene Flyer) */
-async function downloadQr(title) {
-  const svg = document.querySelector('svg[data-qr]');
-  if (!svg) return;
-  const xml = new XMLSerializer().serializeToString(svg);
-  const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
-  await img.decode();
-  const c = document.createElement('canvas');
-  c.width = 1024; c.height = 1024;
-  const g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024);
-  g.drawImage(img, 48, 48, 928, 928);
-  const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-  const file = new File([blob], 'QR-Live-Rangliste.png', { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file], title }).catch(() => {}); return; }
+const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const svgImg = (svg) => loadImg(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`);
+
+/** Zeilenumbruch für Canvas-Text */
+function wrap(g, text, maxW) {
+  const lines = []; let line = '';
+  for (const w of text.split(' ')) {
+    const t = line ? `${line} ${w}` : w;
+    if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** Ganzes Plakat (Logo, Titel, QR-Code, Beschreibung, Ort, Termine) als PNG – zum Versenden per WhatsApp & Co. */
+async function downloadQr(c, dates) {
+  const qrSvg = document.querySelector('svg[data-qr]');
+  if (!qrSvg) return;
+  await document.fonts?.ready;
+  const W = 1080, H = 1800, cx = W / 2;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const display = '"Barlow Condensed", "Arial Narrow", sans-serif';
+  const sans = 'Inter, -apple-system, sans-serif';
+  let y = 70;
+  // Logo: hochgeladenes Turnier-Logo, sonst das offizielle Worldcup-Logo – Seitenverhältnis bleibt erhalten
+  try {
+    const blob = c.logoId ? await getMediaBlob(c.logoId) : null;
+    const img = await loadImg(blob ? URL.createObjectURL(blob) : DEFAULT_LOGO);
+    if (img) {
+      const box = 260, s = Math.min(box * 1.6 / img.width, box / img.height);
+      const w = img.width * s, h = img.height * s;
+      g.drawImage(img, cx - w / 2, y + (box - h) / 2, w, h);
+    }
+  } catch { /* ohne Logo */ }
+  y += 330;
+  // Titel
+  g.fillStyle = '#0f172a'; g.font = `800 88px ${display}`;
+  for (const l of wrap(g, (c.title || '').toUpperCase(), W - 120)) { g.fillText(l, cx, y); y += 88; }
+  y += 10;
+  g.fillStyle = '#d97706'; g.font = `700 62px ${display}`;
+  g.fillText('📱 LIVE-RESULTATE AUFS HANDY', cx, y); y += 40;
+  // QR-Code mit Rahmen
+  const q = 560, qx = cx - q / 2;
+  g.strokeStyle = '#0f172a'; g.lineWidth = 12;
+  g.beginPath(); g.roundRect(qx - 34, y, q + 68, q + 68, 28); g.stroke();
+  g.drawImage(await svgImg(qrSvg), qx, y + 34, q, q);
+  y += q + 68 + 70;
+  // Beschreibung, Ort, Termine
+  g.fillStyle = '#0f172a'; g.font = `600 38px ${sans}`;
+  for (const l of wrap(g, 'Code mit der Handy-Kamera scannen – Rangliste, Highscores & Worldcup-Stand live', W - 140)) { g.fillText(l, cx, y); y += 50; }
+  y += 14;
+  g.fillStyle = '#475569'; g.font = `400 32px ${sans}`;
+  for (const l of wrap(g, `${c.venueName} • ${c.address}`, W - 140)) { g.fillText(l, cx, y); y += 44; }
+  for (const l of wrap(g, `Termine ${c.season}: ${dates}`, W - 140)) { g.fillText(l, cx, y); y += 44; }
+  // Bild auf benötigte Höhe zuschneiden
+  const out = document.createElement('canvas'); out.width = W; out.height = Math.min(H, y + 50);
+  out.getContext('2d').drawImage(cv, 0, 0);
+  const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
+  const file = new File([blob], 'Live-Rangliste-QR.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file], title: c.title }).catch(() => {}); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
 }
