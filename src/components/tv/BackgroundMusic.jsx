@@ -6,19 +6,17 @@ import { slotMediaIds } from '../../lib/show';
 export const DEFAULT_MUSIC = `${import.meta.env.BASE_URL}music/ambient.mp3`;
 
 /**
- * Soll gerade Musik laufen? Immer – auch bei der Rangliste – ausser beim Intro (Intro 1/2 und Intro-Ersatz)
- * und bei Video-Clips mit eigenem Ton. Danach läuft die Musik an derselben Stelle weiter.
+ * Soll gerade Musik laufen? Immer – ausser während ein hochgeladenes Video mit eigenem Ton läuft
+ * (z. B. Intro 2). Das mitgelieferte Animations-Intro hat keinen Ton → dort läuft die Musik weiter.
+ * Nach dem Video geht die Musik an derselben Stelle weiter.
  */
 export function musicActive(config, r) {
   if (!config.music?.enabled || !r) return false;
-  if (r.screen === 'warmup-empty') return false; // Intro-Ersatz
-  if (r.screen === 'block' && r.block) {
-    if (['intro', 'intro1', 'intro2'].includes(r.block.kind)) return false; // Intro hat eigenen Sound
-    if (r.block.kind === 'info' || r.block.kind === 'sponsors') return true;
+  if (r.screen === 'block' && r.block && r.block.kind !== 'info' && r.block.kind !== 'sponsors') {
     const ids = slotMediaIds(config, r.block);
-    return !ids.some((id) => config.media.find((x) => x.id === id)?.kind === 'video'); // Werbe-Video mit Ton → Pause
+    return !ids.some((id) => config.media.find((x) => x.id === id)?.kind === 'video');
   }
-  return true; // Rangliste, Tagessieger, Worldcup-Stand, Countdown, Pause
+  return true; // Rangliste, Tagessieger, Worldcup-Stand, Countdown, Pause, Animations-Intro
 }
 
 const typedUrls = new Map();

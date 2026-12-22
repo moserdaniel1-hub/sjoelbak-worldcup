@@ -324,7 +324,7 @@ function MusicCard({ state }) {
   return (
     <Card title="🎵 Hintergrundmusik" accent>
       <div className="space-y-4">
-        <p className="text-sm text-slate-400">Ruhige Musik, damit es nie still ist: läuft die ganze Zeit (Rangliste, Werbung, Sponsoren-Wand, Countdown, Pause). Beim Intro und bei Werbe-Videos mit eigenem Ton pausiert sie kurz und läuft danach an derselben Stelle weiter. Ohne eigene Musik spielt eine mitgelieferte, lizenzfreie Ambient-Melodie.</p>
+        <p className="text-sm text-slate-400">Ruhige Musik, damit es nie still ist: läuft die ganze Zeit (Rangliste, Werbung, Sponsoren-Wand, Countdown, Pause). Nur wenn ein hochgeladenes Video mit eigenem Ton läuft (z. B. Intro 2), pausiert sie kurz und läuft danach an derselben Stelle weiter. Beim mitgelieferten Animations-Intro läuft sie weiter. Ohne eigene Musik spielt eine mitgelieferte, lizenzfreie Ambient-Melodie.</p>
         <Toggle checked={m.enabled !== false} onChange={(v) => setMusic((x) => { x.enabled = v; })} label="Hintergrundmusik einschalten" />
         <label className="block text-sm">
           <span className="text-slate-300">Lautstärke: {m.volume ?? 35} %</span>
