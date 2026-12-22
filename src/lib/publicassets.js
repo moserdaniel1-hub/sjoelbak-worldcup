@@ -36,7 +36,7 @@ export function guestSponsorIds(config) {
 /** Welche Medien sollen öffentlich sein? */
 export function publicMediaIds(config) {
   return {
-    logo: config.logoId || config.venueLogoId || null,
+    logo: config.logoId || null,
     sponsors: guestSponsorIds(config),
     music: config.music?.enabled ? (config.music.mediaIds || []).filter((id) => config.media.some((m) => m.id === id && m.kind === 'audio')) : [],
   };

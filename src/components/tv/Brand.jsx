@@ -18,9 +18,12 @@ export function VenueLogo({ config, scale = 1 }) {
 }
 
 /** Turnier-Wappen (Upload oder generiertes Wappen mit Bergen + Sjoelbak) */
+/** Offizielles Worldcup-Logo (mitgeliefert) – gilt, solange kein eigenes Turnier-Logo hochgeladen ist */
+export const DEFAULT_LOGO = `${import.meta.env.BASE_URL}logo-worldcup.webp`;
+
 export function Crest({ config, size = 170, url: urlOverride }) {
   const local = useMediaUrl(urlOverride ? null : config.logoId);
-  const url = urlOverride || local;
+  const url = urlOverride || local || DEFAULT_LOGO;
   if (url) return <img src={url} alt="Logo" style={{ width: size, height: size }} className="rounded-full object-contain" />;
   const words = (config.title || '').toUpperCase();
   return (

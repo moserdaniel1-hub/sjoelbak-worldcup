@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { useStore } from '../lib/store';
 import { liveUrl, qrIsLocalOnly } from '../lib/links';
-import { Crest, VenueLogo } from '../components/tv/Brand';
+import { Crest, DEFAULT_LOGO } from '../components/tv/Brand';
 import { getMediaBlob } from '../lib/media';
 import { fmtDate, copyText } from '../lib/utils';
 import { toast } from '../components/ui';
@@ -72,9 +72,7 @@ export default function QrPrint() {
 function Card({ c, url, qr, big, small, dates, dashed }) {
   return (
     <div className={`flex flex-col items-center justify-center text-center ${dashed ? 'border border-dashed border-slate-300' : ''}`} style={{ padding: big ? '14mm' : small ? '3mm' : '6mm', gap: big ? '6mm' : small ? '1.2mm' : '3mm' }}>
-      {!small && (c.logoId || !c.venueLogoId
-        ? <Crest config={c} size={big ? 150 : 80} />
-        : <VenueLogo config={c} scale={big ? 1 : 0.55} />)}
+      {!small && <Crest config={c} size={big ? 150 : 80} />}
       <div className="font-display font-extrabold uppercase leading-none" style={{ fontSize: big ? '13mm' : small ? '5mm' : '7mm' }}>{c.title}</div>
       <div className="font-display font-bold uppercase text-amber-600" style={{ fontSize: big ? '9mm' : small ? '4mm' : '5.5mm' }}>📱 Live-Resultate aufs Handy</div>
       <div className="rounded-xl border-4 border-slate-900 bg-white" style={{ padding: big ? '4mm' : '1.5mm' }}>
@@ -116,13 +114,10 @@ async function downloadQr(c, dates) {
   const display = '"Barlow Condensed", "Arial Narrow", sans-serif';
   const sans = 'Inter, -apple-system, sans-serif';
   let y = 70;
-  // Logo: das hochgeladene Turnier-Logo (sonst Gastgeber-Logo, sonst generiertes Wappen) – Seitenverhältnis bleibt erhalten
+  // Logo: hochgeladenes Turnier-Logo, sonst das offizielle Worldcup-Logo – Seitenverhältnis bleibt erhalten
   try {
-    const id = c.logoId || c.venueLogoId;
-    const blob = id ? await getMediaBlob(id) : null;
-    let img = null;
-    if (blob) img = await loadImg(URL.createObjectURL(blob));
-    else { const svg = document.querySelector('svg[data-crest-svg]'); if (svg) img = await svgImg(svg); }
+    const blob = c.logoId ? await getMediaBlob(c.logoId) : null;
+    const img = await loadImg(blob ? URL.createObjectURL(blob) : DEFAULT_LOGO);
     if (img) {
       const box = 260, s = Math.min(box * 1.6 / img.width, box / img.height);
       const w = img.width * s, h = img.height * s;
