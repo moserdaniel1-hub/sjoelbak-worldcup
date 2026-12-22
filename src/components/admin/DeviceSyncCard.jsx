@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import {
   getDeviceSyncStatus, subscribeDeviceSync, getSyncCred, supabaseFromConfig, enableDeviceSync,
-  joinDeviceSync, disableDeviceSync, syncNow, pairCode,
+  joinDeviceSync, disableDeviceSync, syncNow, pairCode, checkMediaNow,
 } from '../../lib/devicesync';
 import { copyText, fmtTime } from '../../lib/utils';
 import { Btn, Card, toast } from '../ui';
@@ -25,6 +25,40 @@ export function DeviceSyncBadge() {
   if (!st.enabled) return null;
   const cls = st.error ? 'text-red-300' : 'text-emerald-300';
   return <span className={cls} title={st.error || ''}>⇄ {st.error ? 'Geräte-Sync: Fehler' : st.running ? 'Geräte-Sync …' : 'Geräte-Sync ✓'}</span>;
+}
+
+const MEDIA_LABEL = {
+  ok: ['✓ synchronisiert', 'text-emerald-300'],
+  up: ['⬆ wird hochgeladen …', 'text-cyan-300'],
+  down: ['⬇ wird geladen …', 'text-cyan-300'],
+  wait: ['… wartet auf das andere Gerät', 'text-amber-300'],
+  missing: ['✗ fehlt auf dem Server – auf dem Gerät, das die Datei hat, „Medien prüfen“ antippen', 'text-red-300'],
+  big: ['✗ zu gross (max. 50 MB) – auf jedem Gerät separat hochladen', 'text-red-300'],
+  err: ['✗ Fehler', 'text-red-300'],
+};
+
+function MediaList({ config, media }) {
+  const list = config.media || [];
+  if (!list.length) return null;
+  return (
+    <div className="rounded-xl border border-slate-700">
+      <div className="border-b border-slate-700 px-3 py-2 text-xs font-semibold uppercase text-slate-400">Bilder & Videos ({list.length})</div>
+      <div className="max-h-56 overflow-y-auto">
+        {list.map((m) => {
+          const ms = media?.[m.id];
+          const [txt, cls] = MEDIA_LABEL[ms?.st] || ['… wird geprüft', 'text-slate-400'];
+          return (
+            <div key={m.id} className="flex flex-wrap items-center gap-x-3 border-b border-slate-800 px-3 py-1.5 text-sm last:border-0">
+              <span>{m.kind === 'video' ? '🎬' : '🖼'}</span>
+              <span className="min-w-0 flex-1 truncate text-slate-200">{m.name}</span>
+              <span className="text-xs text-slate-500">{m.size ? `${(m.size / 1048576).toFixed(1)} MB` : ''}</span>
+              <span className={`text-xs ${cls}`} title={ms?.msg || ''}>{txt}{ms?.msg ? `: ${ms.msg}` : ''}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export function DeviceSyncCard({ config }) {
@@ -74,10 +108,11 @@ export function DeviceSyncCard({ config }) {
                 {st.running ? 'Synchronisiere …' : `Zuletzt abgeglichen: ${ago(st.lastSyncAt)}`} • automatisch alle 15 Sek. und nach jeder Änderung
               </div>
               {st.error && <div className="mt-2 text-sm text-red-300">{st.error}</div>}
-              {st.mediaInfo && <div className="mt-2 text-sm text-amber-300">{st.mediaInfo}</div>}
             </div>
+            <MediaList config={config} media={st.media} />
             <div className="flex flex-wrap gap-2">
               <Btn variant="cyan" disabled={st.running} onClick={() => syncNow()}>⟳ Jetzt synchronisieren</Btn>
+              <Btn variant="gold" disabled={st.running} onClick={async () => { await checkMediaNow(); toast('Medien geprüft'); }}>🖼 Medien prüfen & erneut senden</Btn>
               <Btn variant="blueOutline" onClick={() => setShowCode((v) => !v)}>{showCode ? 'Code verbergen' : '🔑 Kopplungscode für weiteres Gerät'}</Btn>
               <Btn variant="redOutline" onClick={() => { if (confirm('Geräte-Sync auf diesem Gerät ausschalten? Die Daten bleiben hier erhalten.')) { disableDeviceSync(); toast('Geräte-Sync ausgeschaltet'); } }}>Ausschalten</Btn>
             </div>

@@ -58,7 +58,7 @@ export function parsePairCode(code) {
 }
 
 // ---------- Status ----------
-let status = { enabled: false, running: false, lastSyncAt: null, error: null, mediaInfo: '', lastChange: null };
+let status = { enabled: false, running: false, lastSyncAt: null, error: null, media: {}, lastChange: null };
 const statusListeners = new Set();
 export const getDeviceSyncStatus = () => status;
 export function subscribeDeviceSync(l) { statusListeners.add(l); return () => statusListeners.delete(l); }
@@ -108,6 +108,15 @@ async function download(cred, path, asBlob = false) {
   }
   if (!res.ok) throw new Error(`Lesen fehlgeschlagen (HTTP ${res.status})`);
   return asBlob ? res.blob() : res.json();
+}
+/** Prüft, ob eine Datei auf dem Server liegt (true/false; null = unbekannt) */
+async function exists(cred, path) {
+  try {
+    const res = await fetch(pubUrl(cred, path), { method: 'HEAD', cache: 'no-store' });
+    if (res.ok) return true;
+    if (res.status === 400 || res.status === 404) return false;
+    return null;
+  } catch { return null; }
 }
 async function upload(cred, path, body, contentType) {
   const res = await fetch(objUrl(cred, path), {
@@ -216,27 +225,34 @@ async function syncOnce() {
       flat = trackLocal();
     }
 
-    // 3) Medien hochladen, die das andere Gerät noch nicht hat
+    // 3) Medien hochladen, die noch nicht (oder nicht mehr) auf dem Server liegen.
+    //    Beim ersten Abgleich nach dem App-Start und bei „Medien prüfen“ wird der Server wirklich nachgeschaut.
     const st0 = getState();
-    let mediaInfo = '';
+    const verify = verifyMedia;
+    verifyMedia = false;
     for (const m of st0.config.media || []) {
       const uk = 'u:' + m.id;
-      if (rItems[uk] || known.items[uk]) continue;
+      const mpath = `sync/${folder}/m/${m.id}`;
       if (failedMedia.has(m.id)) continue;
       const blob = await getMediaBlob(m.id);
       if (!blob) continue;
-      if (blob.size > MAX_MEDIA_BYTES) { failedMedia.add(m.id); continue; }
-      setStatus({ mediaInfo: `Lade „${m.name}“ hoch …` });
+      if (blob.size > MAX_MEDIA_BYTES) { failedMedia.add(m.id); setMedia(m.id, 'big'); continue; }
+      const marked = rItems[uk] || known.items[uk];
+      if (marked && !verify) { if (!mediaState[m.id]) setMedia(m.id, 'ok'); continue; }
+      if (marked && (await exists(cred, mpath)) !== false) { setMedia(m.id, 'ok'); continue; }
+      setMedia(m.id, 'up');
       try {
-        await upload(cred, `sync/${folder}/m/${m.id}`, blob, blob.type || m.mime || 'application/octet-stream');
+        // Inhalt vorab einlesen – so fällt eine unlesbare Datei sofort auf
+        const data = new Blob([await blob.arrayBuffer()], { type: blob.type || m.mime || 'application/octet-stream' });
+        await upload(cred, mpath, data, data.type);
         known.items[uk] = { h: '1', m: Date.now() };
+        delete rItems[uk]; // neuer Zeitstempel → Marker wird neu verteilt
+        setMedia(m.id, 'ok');
       } catch (e) {
         if (/zu gross/i.test(e.message)) failedMedia.add(m.id); // andere Fehler: beim nächsten Abgleich erneut versuchen
-        mediaInfo = `„${m.name}“: ${e.message}`;
+        setMedia(m.id, 'err', e.message || String(e));
       }
     }
-    const big = (st0.config.media || []).filter((m) => failedMedia.has(m.id));
-    if (!mediaInfo && big.length) mediaInfo = `Nicht synchronisiert (zu gross, max. 50 MB): ${big.map((m) => m.name).join(', ')} – bitte auf dem anderen Gerät separat hochladen.`;
 
     // 4) Zusammenführen (pro Datensatz gewinnt die neuere Änderung, Löschungen gewinnen über ältere Stände)
     const tomb = { ...rTomb };
@@ -276,18 +292,23 @@ async function syncOnce() {
 
     // 7) Fehlende Medien vom anderen Gerät laden
     for (const m of getState().config.media || []) {
-      if (!mergedItems['u:' + m.id] || (await getMediaBlob(m.id))) continue;
-      setStatus({ mediaInfo: `Lade „${m.name}“ herunter …` });
+      if (await getMediaBlob(m.id)) { if (!mediaState[m.id]) setMedia(m.id, 'ok'); continue; }
+      if (!mergedItems['u:' + m.id]) { setMedia(m.id, 'wait'); continue; }
+      setMedia(m.id, 'down');
       try {
         const blob = await download(cred, `sync/${folder}/m/${m.id}`, true);
-        if (blob) { await putMediaBlob(m.id, blob); notifyMediaArrived(m.id); }
-      } catch (e) { mediaInfo = `„${m.name}“ konnte nicht geladen werden: ${e.message}`; }
+        if (blob) { await putMediaBlob(m.id, blob); notifyMediaArrived(m.id); setMedia(m.id, 'ok'); }
+        else setMedia(m.id, 'missing');
+      } catch (e) { setMedia(m.id, 'err', e.message || String(e)); }
     }
+    // Einträge für gelöschte Medien entfernen
+    const ids = new Set((getState().config.media || []).map((m) => m.id));
+    for (const id of Object.keys(mediaState)) if (!ids.has(id)) delete mediaState[id];
 
     mode = 'merge';
-    setStatus({ lastSyncAt: Date.now(), error: null, mediaInfo });
+    setStatus({ lastSyncAt: Date.now(), error: null, media: { ...mediaState } });
   } catch (e) {
-    setStatus({ error: String(e.message || e), mediaInfo: '' });
+    setStatus({ error: String(e.message || e) });
   } finally {
     running = false;
     setStatus({ running: false });
@@ -295,6 +316,22 @@ async function syncOnce() {
   }
 }
 const failedMedia = new Set();
+let verifyMedia = true; // beim ersten Abgleich nach App-Start Server prüfen
+let lastVerifyAt = 0;
+// Medien-Status pro Datei: ok | up | down | wait | missing | big | err
+const mediaState = {};
+function setMedia(id, st, msg) {
+  mediaState[id] = msg ? { st, msg } : { st };
+  setStatus({ media: { ...mediaState } });
+}
+
+/** Alle Medien auf dem Server prüfen, fehlende erneut senden bzw. laden */
+export function checkMediaNow() {
+  failedMedia.clear(); verifyMedia = true;
+  for (const id of Object.keys(mediaState)) if (mediaState[id].st !== 'ok') delete mediaState[id];
+  verifyMedia = true;
+  return syncOnce();
+}
 
 /** Zusammengeführten Stand in den Store schreiben (ohne Undo-Eintrag, Testlauf bleibt unberührt) */
 function applyMerged(vals) {
@@ -345,7 +382,11 @@ export function startDeviceSync() {
     clearTimeout(changeTimer);
     changeTimer = setTimeout(async () => { await loadKnown(); trackLocal(); syncOnce(); }, CHANGE_DELAY_MS);
   });
-  const tick = () => { if (getSyncCred() && !excludedRoute() && document.visibilityState === 'visible') syncOnce(); };
+  const tick = () => {
+    if (!getSyncCred() || excludedRoute() || document.visibilityState !== 'visible') return;
+    if (Date.now() - lastVerifyAt > 10 * 60 * 1000) { lastVerifyAt = Date.now(); verifyMedia = true; }
+    syncOnce();
+  };
   pollTimer = setInterval(tick, POLL_MS);
   document.addEventListener('visibilitychange', tick);
   window.addEventListener('online', tick);
@@ -358,7 +399,7 @@ export function startDeviceSync() {
 export async function enableDeviceSync({ base, key }) {
   const cred = { base: base.replace(/\/+$/, ''), key: key.trim(), pass: randomPass() };
   setSyncCred(cred);
-  failedMedia.clear();
+  failedMedia.clear(); verifyMedia = true;
   known = null; mode = 'merge';
   await syncOnce();
   if (status.error) { setSyncCred(null); setStatus({ enabled: false }); throw new Error(status.error); }
@@ -369,7 +410,7 @@ export async function enableDeviceSync({ base, key }) {
 export async function joinDeviceSync(code, adopt = true) {
   const cred = parsePairCode(code);
   setSyncCred(cred);
-  failedMedia.clear();
+  failedMedia.clear(); verifyMedia = true;
   known = null; mode = adopt ? 'adopt' : 'merge';
   await syncOnce();
   if (status.error) { setSyncCred(null); setStatus({ enabled: false }); mode = 'merge'; throw new Error(status.error); }
@@ -377,7 +418,7 @@ export async function joinDeviceSync(code, adopt = true) {
 
 export function disableDeviceSync() {
   setSyncCred(null);
-  setStatus({ enabled: false, error: null, lastSyncAt: null, mediaInfo: '' });
+  setStatus({ enabled: false, error: null, lastSyncAt: null, media: {} });
 }
 
 export const syncNow = () => syncOnce();
