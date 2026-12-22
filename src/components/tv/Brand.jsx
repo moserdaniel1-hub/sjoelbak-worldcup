@@ -24,7 +24,7 @@ export function Crest({ config, size = 170, url: urlOverride }) {
   if (url) return <img src={url} alt="Logo" style={{ width: size, height: size }} className="rounded-full object-contain" />;
   const words = (config.title || '').toUpperCase();
   return (
-    <svg width={size} height={size} viewBox="0 0 200 200" className="drop-shadow-[0_0_20px_rgba(245,158,11,.35)]">
+    <svg data-crest-svg="1" width={size} height={size} viewBox="0 0 200 200" className="drop-shadow-[0_0_20px_rgba(245,158,11,.35)]">
       <defs>
         <path id="arcTop" d="M 30 100 A 70 70 0 0 1 170 100" />
         <path id="arcBot" d="M 26 104 A 74 74 0 0 0 174 104" />
