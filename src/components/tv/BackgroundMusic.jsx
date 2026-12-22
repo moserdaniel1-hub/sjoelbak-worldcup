@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { getSharedAudio, setMusicWanted, isMusicWanted, useSoundOn, useUnlocked, setMusicLevel, getMusicLevel } from '../../lib/sound';
+import { getSharedAudio, setMusicWanted, isMusicWanted, markSoundBlocked, useSoundOn, useUnlocked, setMusicLevel, getMusicLevel } from '../../lib/sound';
 import { getMediaUrl, getMediaBlob } from '../../lib/media';
 import { slotMediaIds } from '../../lib/show';
 
@@ -35,6 +35,8 @@ async function trackUrl(config, id) {
   return getMediaUrl(id);
 }
 
+const onPlayError = (e) => { if (e?.name === 'NotAllowedError') markSoundBlocked(); };
+
 /** Spielt die Hintergrundmusik (eigene MP3s der Reihe nach, sonst die mitgelieferte) mit sanftem Ein-/Ausblenden */
 export function BackgroundMusic({ config, active, muted }) {
   const soundOn = useSoundOn();
@@ -59,11 +61,11 @@ export function BackgroundMusic({ config, active, muted }) {
         a.dataset.src = src;
         a.src = src;
         // Quelle kommt oft erst nach dem Start (eigene Lieder aus dem Speicher) → dann jetzt abspielen
-        if (isMusicWanted()) a.play().catch(() => {});
+        if (isMusicWanted()) a.play().catch(onPlayError);
       }
     };
     load();
-    const next = () => { idx.current += 1; load().then(() => { if (isMusicWanted()) a.play().catch(() => {}); }); };
+    const next = () => { idx.current += 1; load().then(() => { if (isMusicWanted()) a.play().catch(onPlayError); }); };
     a.addEventListener('ended', next);
     return () => { alive = false; a.removeEventListener('ended', next); };
   }, [trackKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -74,7 +76,7 @@ export function BackgroundMusic({ config, active, muted }) {
     const a = getSharedAudio();
     clearInterval(fade.current);
     if (want) {
-      if (a.paused) { setMusicLevel(0); a.play().catch(() => {}); }
+      if (a.paused) { setMusicLevel(0); a.play().catch(onPlayError); }
       fade.current = setInterval(() => {
         setMusicLevel(Math.min(target, getMusicLevel() + 0.03));
         if (getMusicLevel() >= target) clearInterval(fade.current);

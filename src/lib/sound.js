@@ -54,18 +54,32 @@ let musicWanted = false;
 export function setMusicWanted(v) { musicWanted = v; }
 export const isMusicWanted = () => musicWanted && soundOn;
 
+export const DEFAULT_MUSIC = `${import.meta.env.BASE_URL}music/ambient.mp3`;
+
 /** Player innerhalb eines Tipps freischalten (muss synchron aus dem Tipp/Klick heraus laufen) */
 export function unlockSound() {
   const v = getSharedVideo();
   if (soundOn) {
     v.muted = false;
-    const p = v.play(); if (p?.catch) p.catch(() => {}); // ohne Quelle schlägt play() fehl – die Freischaltung gilt trotzdem
+    const p = v.play(); if (p?.catch) p.catch(() => {});
+    // Nicht sichtbar (kein Video auf dem Bildschirm) → sofort wieder anhalten, sonst läuft z. B. der
+    // Intro-Ton unsichtbar weiter und iPhone/iPad stoppen dafür die Hintergrundmusik
+    if (!v.isConnected) v.pause();
   }
   const a = getSharedAudio();
+  // iOS zählt die Freischaltung nur, wenn der Player eine Quelle hat
+  if (!a.getAttribute('src')) { a.dataset.src = DEFAULT_MUSIC; a.src = DEFAULT_MUSIC; }
   const pa = a.play();
   if (pa?.catch) pa.catch(() => {});
   if (!musicWanted || !soundOn) a.pause();
-  if (!unlocked) { unlocked = true; }
+  unlocked = true;
+  emit();
+}
+
+/** Musik wurde vom Gerät blockiert → wieder „Antippen für Ton“ anzeigen, nächster Tipp schaltet frei */
+export function markSoundBlocked() {
+  if (!unlocked) return;
+  unlocked = false;
   emit();
 }
 
@@ -81,7 +95,7 @@ export function setSoundOn(on) {
 
 // Erstes Antippen irgendwo auf der Seite schaltet den Ton frei (nötig nach jedem Neustart der App)
 if (typeof document !== 'undefined') {
-  const onTap = () => { if (soundOn && (!unlocked || sharedVideo?.muted)) unlockSound(); };
+  const onTap = () => { if (soundOn && (!unlocked || sharedVideo?.muted || (musicWanted && sharedAudio?.paused))) unlockSound(); };
   document.addEventListener('pointerdown', onTap, true);
   document.addEventListener('touchend', onTap, true);
   document.addEventListener('keydown', onTap, true);
