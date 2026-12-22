@@ -40,6 +40,8 @@ input, select, textarea { font-size: 16px; } /* verhindert iOS-Zoom */
 @keyframes intro-spin { to { transform: rotate(360deg) } }
 @keyframes intro-sweep { 0% { transform: translateX(-120%) skewX(-20deg) } 100% { transform: translateX(220%) skewX(-20deg) } }
 @keyframes float-up { 0% { transform: translateY(40px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
+@keyframes fadeup-in { 0% { transform: translateY(24px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
+.anim-fadeup { animation: fadeup-in .6s ease-out both; }
 @keyframes kenburns { 0% { transform: scale(1) } 100% { transform: scale(1.08) } }
 @keyframes beam { 0%,100% { opacity: .35 } 50% { opacity: .8 } }
 .anim-zoom { animation: intro-zoom 2.2s cubic-bezier(.2,.8,.2,1) both; }
