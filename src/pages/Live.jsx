@@ -118,7 +118,14 @@ const DEFAULT_MUSIC = `${import.meta.env.BASE_URL}music/ambient.mp3`;
 /** Logos & Musik: lokal direkt aus dem Speicher, auf Gäste-Handys aus der hochgeladenen Nachbar-Datei */
 function useGuestAssets(pub, src, localConfig) {
   const [a, setA] = useState({ logo: null, sponsors: [], music: [] });
-  const v = src ? pub.assetsV : localConfig && JSON.stringify(publicMediaIds(localConfig));
+  // Gäste-Handy: Version aus dem Snapshot; fehlt sie (älterer Stand), trotzdem versuchen, alle 2 Min. neu
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!src || pub.assetsV) return undefined;
+    const t = setInterval(() => setTick((x) => x + 1), 120000);
+    return () => clearInterval(t);
+  }, [src, pub.assetsV]);
+  const v = src ? pub.assetsV || `t${tick}` : localConfig && JSON.stringify(publicMediaIds(localConfig));
   useEffect(() => {
     if (!v) return undefined;
     let alive = true;
