@@ -15,13 +15,13 @@ export function sponsorWallIds(config) {
 function hasContent(config, b) {
   if (b.kind === 'sponsors') return sponsorWallIds(config).length > 0;
   if (b.kind === 'ad2') {
-    const ids = config.slots?.ad2 || [];
+    const ids = (config.slots?.ad2 || []).filter((id) => config.media.some((m) => m.id === id));
     if (!ids.length) return false;
     // Nur Logos in „Werbung 2“ und keine eigenen Wand-Logos → die Wand zeigt sie schon, Slideshow nicht doppelt zeigen
     const onlyImages = ids.every((id) => config.media.find((m) => m.id === id)?.kind === 'image');
     return !(onlyImages && !imagesOf(config, config.slots?.sponsors).length && config.show.playlist?.some((x) => x.kind === 'sponsors' && x.enabled !== false));
   }
-  if (b.kind === 'extra') return (config.extraKeys.find((k) => k.id === b.ref)?.mediaIds || []).length > 0;
+  if (b.kind === 'extra') return (config.extraKeys.find((k) => k.id === b.ref)?.mediaIds || []).some((id) => config.media.some((m) => m.id === id));
   return true; // Intro, Werbung 1, Info: eigene gebrandete Ersatz-Screens
 }
 export const activePlaylist = (config) => (config.show.playlist || []).filter((b) => b.enabled !== false && b.duration > 0 && hasContent(config, b));
