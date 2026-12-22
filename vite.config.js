@@ -11,6 +11,8 @@ export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
+    // version.json: aktuelle Version auf dem Server – die App vergleicht damit und bietet ein Update an
+    { name: 'app-version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: APP_VERSION }) }); } },
     react(),
     tailwindcss(),
     VitePWA({

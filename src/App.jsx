@@ -1,6 +1,7 @@
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toasts } from './components/ui';
 import { HomeButton } from './components/HomeButton';
+import { UpdateBanner } from './components/UpdateBanner';
 import Dashboard from './pages/Dashboard';
 import Admin from './pages/Admin';
 import Tv from './pages/Tv';
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <HomeButton />
+      <UpdateBanner />
       <Toasts />
     </HashRouter>
   );

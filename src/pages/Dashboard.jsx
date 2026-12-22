@@ -7,6 +7,7 @@ import { fmtDate, fmtMoney, fmtTime } from '../lib/utils';
 import { Btn, Badge, toast, useNow } from '../components/ui';
 import { Crest } from '../components/tv/Brand';
 import { useDeviceSync } from '../components/admin/DeviceSyncCard';
+import { forceUpdate } from '../lib/update';
 
 const TILES = [
   { to: '/admin', icon: '🎯', title: 'Resultate eingeben & TV steuern', sub: 'Schnelleingabe, Split-Modus, Kurzwahltasten', cls: 'from-emerald-500/25 border-emerald-500/60' },
@@ -100,7 +101,11 @@ export default function Dashboard() {
           <Link to="/setup?tab=backup" className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 hover:bg-slate-800">💾 <b className="text-slate-200">Backup & PDF</b><br />JSON-Export/Import, PDF-Rangliste</Link>
           <Link to="/setup?tab=tenants" className="rounded-xl border border-slate-700 bg-slate-900/60 p-4 hover:bg-slate-800">🏟 <b className="text-slate-200">Turniere / Mandanten</b><br />Neues Turnier anlegen oder wechseln</Link>
         </div>
-        <p className="mt-8 text-center text-xs text-slate-600">Offline-First • {meta.tenants.find((t) => t.id === meta.activeTenant)?.name} • Version {__APP_VERSION__}</p>
+        <div className="mt-8 flex flex-col items-center gap-2 text-center">
+          <div className="text-sm text-slate-400">Version <b className="text-slate-200">{__APP_VERSION__}</b> – auf iPhone und iPad muss die gleiche Nummer stehen</div>
+          <button onClick={forceUpdate} className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-300">🔄 Neueste Version laden (Daten bleiben erhalten)</button>
+          <p className="text-xs text-slate-600">Offline-First • {meta.tenants.find((t) => t.id === meta.activeTenant)?.name}</p>
+        </div>
       </div>
     </div>
   );
