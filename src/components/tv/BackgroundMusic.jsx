@@ -1,0 +1,74 @@
+import { useEffect, useRef } from 'react';
+import { getSharedAudio, setMusicWanted, useSoundOn, useUnlocked, setMusicLevel, getMusicLevel } from '../../lib/sound';
+import { getMediaUrl } from '../../lib/media';
+import { slotMediaIds } from '../../lib/show';
+
+export const DEFAULT_MUSIC = `${import.meta.env.BASE_URL}music/ambient.mp3`;
+
+/** Soll gerade Musik laufen? (nicht während Videos mit eigenem Ton) */
+export function musicActive(config, r) {
+  const m = config.music;
+  if (!m?.enabled || !r) return false;
+  if (['info', 'pause', 'warmup-empty'].includes(r.screen)) return true;
+  if (['live', 'ended', 'worldcup'].includes(r.screen)) return !!m.duringLive;
+  if (r.screen === 'block' && r.block) {
+    if (r.block.kind === 'info' || r.block.kind === 'sponsors') return true;
+    const ids = slotMediaIds(config, r.block);
+    const hasVideo = ids.some((id) => config.media.find((x) => x.id === id)?.kind === 'video');
+    return !hasVideo; // Bilder/Logos oder Ersatz-Screen → Musik; Videos haben eigenen Ton
+  }
+  return false;
+}
+
+/** Spielt die Hintergrundmusik (eigene MP3s der Reihe nach, sonst die mitgelieferte) mit sanftem Ein-/Ausblenden */
+export function BackgroundMusic({ config, active, muted }) {
+  const soundOn = useSoundOn();
+  const unlocked = useUnlocked();
+  const want = active && !muted && soundOn;
+  const tracks = (config.music?.mediaIds || []).filter((id) => config.media.find((m) => m.id === id));
+  const trackKey = tracks.join(',');
+  const idx = useRef(0);
+  const fade = useRef(null);
+  const target = Math.max(0, Math.min(1, (config.music?.volume ?? 35) / 100));
+
+  // Quelle setzen
+  useEffect(() => {
+    const a = getSharedAudio();
+    let alive = true;
+    const load = async () => {
+      let src = DEFAULT_MUSIC;
+      if (tracks.length) src = (await getMediaUrl(tracks[idx.current % tracks.length])) || DEFAULT_MUSIC;
+      if (!alive) return;
+      if (a.dataset.src !== src) { a.dataset.src = src; a.src = src; }
+      a.loop = tracks.length <= 1;
+    };
+    load();
+    const next = () => { idx.current += 1; load().then(() => { if (want) a.play().catch(() => {}); }); };
+    a.addEventListener('ended', next);
+    return () => { alive = false; a.removeEventListener('ended', next); };
+  }, [trackKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ein-/Ausblenden
+  useEffect(() => {
+    setMusicWanted(want);
+    const a = getSharedAudio();
+    clearInterval(fade.current);
+    if (want) {
+      if (a.paused) { setMusicLevel(0); a.play().catch(() => {}); }
+      fade.current = setInterval(() => {
+        setMusicLevel(Math.min(target, getMusicLevel() + 0.03));
+        if (getMusicLevel() >= target) clearInterval(fade.current);
+      }, 80);
+    } else {
+      fade.current = setInterval(() => {
+        setMusicLevel(Math.max(0, getMusicLevel() - 0.05));
+        if (getMusicLevel() <= 0) { clearInterval(fade.current); a.pause(); }
+      }, 60);
+    }
+    return () => clearInterval(fade.current);
+  }, [want, unlocked, target]);
+
+  // Beim Verlassen der TV-Ansicht stoppen
+  useEffect(() => () => { setMusicWanted(false); getSharedAudio().pause(); }, []);
+  return null;
+}

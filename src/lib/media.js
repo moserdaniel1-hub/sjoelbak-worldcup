@@ -8,7 +8,7 @@ const pending = new Map();
 
 export async function storeMediaFile(file) {
   const id = uid();
-  const kind = file.type.startsWith('video') ? 'video' : 'image';
+  const kind = file.type.startsWith('video') ? 'video' : file.type.startsWith('audio') || /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name) ? 'audio' : 'image';
   // Als eigenständige Kopie speichern (iOS verliert sonst gelegentlich den Datei-Verweis)
   let blob = file;
   try { blob = new Blob([await file.arrayBuffer()], { type: file.type }); } catch { /* Original verwenden */ }
