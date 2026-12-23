@@ -6,7 +6,7 @@ import { eventRanking, worldcupStandings, records, dayBoardHighscores, eventStat
 import { useNow } from '../components/ui';
 import { catColor } from '../lib/defaults';
 import { displayName, fmtDate, fmtTime, parseDate, copyText } from '../lib/utils';
-import { Crest, StadiumBg, FlipCountdown } from '../components/tv/Brand';
+import { Crest, StadiumBg, FlipCountdown, CountdownPhoto } from '../components/tv/Brand';
 import { getMediaUrl } from '../lib/media';
 import { publicMediaIds, siblingUrl } from '../lib/publicassets';
 
@@ -232,12 +232,13 @@ function Countdown({ config, ended }) {
   if (!ev) return <div className="bc-glass mt-4 rounded-2xl p-4 text-center font-display text-xl font-bold uppercase"><span className="bc-gold-text">Saisonende – bis zum nächsten Worldcup!</span></div>;
   const target = parseDate(ev.date, ev.start).getTime();
   return (
-    <div className="bc-glass mt-4 rounded-2xl px-3 pb-3 pt-3 text-center">
-      <div className="font-display text-xl font-bold uppercase"><span className="mr-1">🏅</span><span className="bc-gold-text">{label}: {ev.name}</span></div>
-      <div className="font-display text-[15px] uppercase tracking-wide text-slate-200">{fmtDate(ev.date, true)} • {ev.start} – {ev.end} Uhr</div>
+    <div className="bc-glass relative mt-4 overflow-hidden rounded-2xl px-3 pb-3 pt-3 text-center">
+      <CountdownPhoto config={config} dim={0.55} />
+      <div className="relative font-display text-xl font-bold uppercase"><span className="mr-1">🏅</span><span className="bc-gold-text">{label}: {ev.name}</span></div>
+      <div className="relative font-display text-[15px] uppercase tracking-wide text-slate-200">{fmtDate(ev.date, true)} • {ev.start} – {ev.end} Uhr</div>
       {running
-        ? <div className="mt-2 flex items-center justify-center gap-2 font-display text-2xl font-bold uppercase text-red-400"><span className="live-dot h-3 w-3 rounded-full bg-red-500" />Live – Resultate laufen ein</div>
-        : <FlipCountdown ms={target - now} className="mt-2 text-[clamp(28px,9.2vw,46px)]" labelSize="11px" />}
+        ? <div className="relative mt-2 flex items-center justify-center gap-2 font-display text-2xl font-bold uppercase text-red-400"><span className="live-dot h-3 w-3 rounded-full bg-red-500" />Live – Resultate laufen ein</div>
+        : <FlipCountdown ms={target - now} className="relative mt-2 text-[clamp(28px,9.2vw,46px)]" labelSize="11px" />}
     </div>
   );
 }

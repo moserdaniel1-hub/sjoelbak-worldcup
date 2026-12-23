@@ -75,6 +75,7 @@ function BackgroundSetting({ c }) {
         </select>
       </div>
       {c.bgMode !== 'css' && <ImageUpload label="Eigenes Hintergrundbild (optional, Querformat)" mediaId={c.bgImageId} hint="Leer = Stadion-Motiv" onChange={(id) => cfg((x) => { x.bgImageId = id; })} />}
+      <ImageUpload label="Foto hinter dem Countdown (Querformat)" mediaId={c.countdownBgId} hint="Leer = mitgeliefertes Sjoelbak-Wurf-Foto" onChange={(id) => cfg((x) => { x.countdownBgId = id; })} />
       <label className="flex items-center gap-3 text-sm text-slate-300">Abdunklung
         <input type="range" min="0" max="85" step="5" value={c.bgDim ?? 45} onChange={(e) => cfg((x) => { x.bgDim = Number(e.target.value); })} className="flex-1 accent-amber-500" />
         <span className="w-10 text-right font-mono">{c.bgDim ?? 45}%</span>

@@ -54,6 +54,23 @@ export function LiveQr({ config, size = 120, params, light = true }) {
 }
 
 export const DEFAULT_BG = `${import.meta.env.BASE_URL}bg/stadium.jpg`;
+/** Foto hinter dem Countdown (mitgeliefert, in Setup austauschbar) */
+export const DEFAULT_COUNTDOWN_BG = `${import.meta.env.BASE_URL}countdown-bg.jpg`;
+
+/** Abgedunkeltes Foto als Hintergrund für Countdown-Flächen. dir = 'left' → links dunkler (Text links) */
+export function CountdownPhoto({ config, dim = 0.6, dir = null, className = '' }) {
+  const custom = useMediaUrl(config?.countdownBgId);
+  const url = custom || DEFAULT_COUNTDOWN_BG;
+  const overlay = dir === 'left'
+    ? `linear-gradient(90deg, rgba(4,10,26,${Math.min(0.95, dim + 0.3)}) 0%, rgba(4,10,26,${dim}) 55%, rgba(4,10,26,${Math.max(0, dim - 0.2)}) 100%)`
+    : `rgba(4,10,26,${dim})`;
+  return (
+    <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
+      <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0" style={{ background: overlay }} />
+    </div>
+  );
+}
 
 /** Hintergrund-Bild-URL gemäss Setup (eigenes Bild → Standard-Stadion → keins) */
 export function useBgUrl(config) {

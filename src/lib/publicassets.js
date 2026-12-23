@@ -30,7 +30,7 @@ export function guestSponsorIds(config) {
   const isImg = (id) => config.media.some((m) => m.id === id && m.kind === 'image');
   const all = [...sponsorWallIds(config), ...(config.slots?.ad2 || []), ...(config.slots?.ad1 || []),
     ...(config.extraKeys || []).flatMap((k) => k.mediaIds || [])];
-  return [...new Set(all)].filter((id) => isImg(id) && id !== config.logoId && id !== config.bgImageId && id !== config.venueLogoId);
+  return [...new Set(all)].filter((id) => isImg(id) && id !== config.logoId && id !== config.bgImageId && id !== config.venueLogoId && id !== config.countdownBgId);
 }
 
 /** Welche Medien sollen öffentlich sein? */

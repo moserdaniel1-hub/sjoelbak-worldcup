@@ -5,7 +5,7 @@ import { slotMediaIds, sponsorWallIds } from '../../lib/show';
 import { eventRanking, nextEvent, newsflash, tickerItems, records, worldcupStandings, wcCell, isEventEnded, worldcupRevealed } from '../../lib/ranking';
 import { catColor } from '../../lib/defaults';
 import { displayName, fmtDate, fmtMoney, parseDate } from '../../lib/utils';
-import { Crest, VenueLogo, LiveQr, StadiumBg, FlipCountdown } from './Brand';
+import { Crest, VenueLogo, LiveQr, StadiumBg, FlipCountdown, CountdownPhoto } from './Brand';
 import { Ticker } from './LiveBoard';
 
 /** Einzelnes Medium (Video oder Bild) im Vollbild */
@@ -138,8 +138,8 @@ export function InfoSlide({ config, now }) {
   const nx = nextEvent(config, now);
   const target = nx ? parseDate(nx.date, nx.start).getTime() : null;
   return (
-    <div className="relative h-full w-full overflow-hidden text-white">
-      <StadiumBg config={config} />
+    <div className="relative h-full w-full overflow-hidden bg-[#071029] text-white">
+      <CountdownPhoto config={config} dim={0.5} dir="left" />
       <div className="relative grid h-full grid-cols-2 gap-14 p-20">
         <div className="flex flex-col justify-center">
           <Crest config={config} size={200} />
@@ -238,12 +238,13 @@ export function EndedScreen({ data, now }) {
         {/* Countdown */}
         <div className="mt-9 flex justify-center">
           <div className="bc-glass relative w-[1240px] rounded-3xl px-10 pb-6 pt-12 text-center">
+            <CountdownPhoto config={config} dim={0.62} className="rounded-3xl" />
             <div className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap"><Ribbon className="text-[40px]">{nx ? 'Countdown bis zum nächsten Event' : 'Saisonende'}</Ribbon></div>
             {nx ? (<>
-              <div className="font-display text-[32px] font-bold uppercase text-[#e8c46a]">{nx.name} • {fmtDate(nx.date, true)} • {nx.start} Uhr</div>
-              <FlipCountdown ms={target - now} className="mt-3 text-[124px]" />
+              <div className="relative font-display text-[32px] font-bold uppercase text-[#e8c46a]">{nx.name} • {fmtDate(nx.date, true)} • {nx.start} Uhr</div>
+              <FlipCountdown ms={target - now} className="relative mt-3 text-[124px]" />
             </>) : (
-              <div className="py-10 font-display text-[72px] font-extrabold uppercase"><span className="bc-gold-text">Bis zum nächsten Worldcup!</span></div>
+              <div className="relative py-10 font-display text-[72px] font-extrabold uppercase"><span className="bc-gold-text">Bis zum nächsten Worldcup!</span></div>
             )}
           </div>
         </div>
