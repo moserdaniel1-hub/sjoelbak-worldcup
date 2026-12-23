@@ -94,8 +94,16 @@ export function wcCell(r, i, star = '★') {
  */
 /** Alle Events der Saison abgeschlossen? */
 export const seasonComplete = (config, eventState) => config.events.length > 0 && config.events.every((e) => isEventEnded(eventState, e.id));
-/** Darf die Worldcup-Gesamtwertung öffentlich gezeigt werden? Standard: erst nach dem letzten Event (Überraschung) */
-export const worldcupRevealed = (config, eventState) => config.worldcupSecret === false || seasonComplete(config, eventState);
+/** Ist der Finaltag (letzter Event) aktiv und noch nicht beendet? */
+export const isFinalDay = (config, eventState) => {
+  const last = config.events[config.events.length - 1];
+  return !!last && config.activeEventId === last.id && !isEventEnded(eventState, last.id);
+};
+/**
+ * Darf der Worldcup-Stand öffentlich gezeigt werden? Nach Event 1, 2, 3 … ja (Zwischenstand).
+ * Am Finaltag bleibt er geheim (Spannung!) und wird nach dem letzten Event als Schlussrangliste enthüllt.
+ */
+export const worldcupRevealed = (config, eventState) => config.worldcupSecret === false || !isFinalDay(config, eventState);
 
 export function worldcupStandings(config, players, series, eventState) {
   const evs = config.events;

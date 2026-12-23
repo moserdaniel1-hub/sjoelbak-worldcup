@@ -275,7 +275,7 @@ export function EndedScreen({ data, now }) {
             <LiveQr config={config} size={170} params={{ pdf: '1' }} />
             <div className="font-display uppercase">
               <div className="bc-gold-text text-[38px] font-extrabold leading-tight">Ranglisten herunterladen</div>
-              <div className="mt-1 font-sans text-[21px] normal-case text-slate-200">Alle Ergebnisse des Tages als PDF scannen</div>
+              <div className="mt-1 font-sans text-[21px] normal-case text-slate-200">Alle Ergebnisse als PDF & Worldcup-Stand scannen</div>
               <div className="mt-2 inline-block rounded-md bg-gradient-to-b from-[#ef4444] to-[#991b1b] px-3 py-0.5 text-[22px] font-bold">📄 PDF</div>
             </div>
           </div>
@@ -299,8 +299,8 @@ function WorldcupSecret({ config }) {
       <div className="relative">
         <Crest config={config} size={220} />
         <div className="bc-gold-text mt-8 font-display text-[96px] font-extrabold uppercase leading-none">Worldcup-Sieger {config.season}</div>
-        <div className="mt-6 font-display text-[54px] font-bold uppercase">🤫 Bleibt geheim bis zum Finale</div>
-        {last && <div className="mt-4 font-display text-[38px] uppercase text-[#e8c46a]">Enthüllung nach {last.name} • {fmtDate(last.date, true)}</div>}
+        <div className="mt-6 font-display text-[54px] font-bold uppercase">🤫 Finaltag – alles ist offen!</div>
+        {last && <div className="mt-4 font-display text-[38px] uppercase text-[#e8c46a]">Enthüllung nach {last.name}</div>}
       </div>
     </div>
   );

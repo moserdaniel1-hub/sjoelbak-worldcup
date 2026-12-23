@@ -111,7 +111,7 @@ export async function exportResultsPdf(pub, eventId, { internal = false } = {}) 
   if (showWc) {
   doc.addPage(); header(seasonComplete(c, pub.eventState)
     ? `Worldcup-Schlussrangliste ${c.season || ''} (${c.events.length} Events, ${c.dropResults} Streichresultat)`
-    : `${internal ? 'INTERN – NICHT VERÖFFENTLICHEN • ' : ''}Worldcup-Zwischenstand nach ${done} von ${c.events.length} Events (Streichresultat erst am Schluss)`);
+    : `${internal && !worldcupRevealed(c, pub.eventState) ? 'INTERN – NICHT VERÖFFENTLICHEN • ' : ''}Worldcup-Zwischenstand nach ${done} von ${c.events.length} Events (Streichresultat erst am Schluss)`);
   const wc = worldcupStandings(c, pub.players, pub.series, pub.eventState);
   y = 32;
   for (const cat of c.categories) {

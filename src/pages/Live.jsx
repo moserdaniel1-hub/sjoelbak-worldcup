@@ -320,8 +320,8 @@ function Worldcup({ pub }) {
       <div className="bc-glass rounded-2xl p-6 text-center">
         <div className="text-6xl">🤫🏆</div>
         <div className="bc-gold-text mt-3 font-display text-3xl font-extrabold uppercase">Worldcup-Gesamtwertung</div>
-        <div className="mt-2 font-display text-xl font-bold uppercase">Bleibt geheim bis zum Finale!</div>
-        <p className="mt-3 text-sm text-slate-300">Die Punkte aller Events werden laufend zusammengezählt. Wer den Worldcup {c.season} gewinnt, wird erst nach dem letzten Event{last ? ` (${last.name}, ${fmtDate(last.date, true)})` : ''} enthüllt – das Streichresultat wird ebenfalls erst dann berücksichtigt.</p>
+        <div className="mt-2 font-display text-xl font-bold uppercase">Finaltag – jetzt ist alles offen!</div>
+        <p className="mt-3 text-sm text-slate-300">Heute fällt die Entscheidung! Der Zwischenstand bleibt während des Finales geheim. Wer den Worldcup {c.season} gewinnt, wird nach {last ? last.name : 'dem letzten Event'} enthüllt – inklusive Streichresultat.</p>
         <p className="mt-3 text-sm text-[#e8c46a]">Bereits gespielt: {done} von {c.events.length} Events</p>
       </div>
     );
