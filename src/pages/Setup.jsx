@@ -208,7 +208,7 @@ function Rules({ state }) {
             hint="Nach Event 1, 2, 3 … ist der Zwischenstand auf TV und Gäste-Handys sichtbar (laufend zusammengezählt, ohne Streichresultat). Sobald der letzte Event aktiv ist, bleibt er geheim – nach dem Finale erscheint die Schlussrangliste mit Streichresultat. Du selbst siehst ihn jederzeit unter „Backup, PDF & Sync“ → „🔒 Interner Worldcup-Zwischenstand“." />
         </div>
         <p className="mt-4 text-sm text-slate-400">
-          Pro Event zählt die beste Serie jedes Spielers (Re-Buys erlaubt). Tie-Breaker: 1) höchstes Einzelbrett, 2) früheres Brett (Höchstwert auf B1 vor B2 vor B3), 3) zweithöchstes Einzelbrett, 4) früher gespielt.
+          Pro Event zählt die beste Serie jedes Spielers (beliebig oft nachkaufen erlaubt). Tie-Breaker: 1) höchstes Einzelbrett, 2) früheres Brett (Höchstwert auf B1 vor B2 vor B3), 3) zweithöchstes Einzelbrett, 4) früher gespielt.
           Der Bonus geht pro Kategorie an den Spieler mit dem höchsten Einzelbrett des Tages (bei Gleichstand: wer ihn zuerst erzielt hat).
         </p>
       </Card>

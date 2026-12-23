@@ -162,12 +162,13 @@ export async function exportResultsPdf(pub, eventId, { internal = false, assets 
     alternateRowStyles: { fillColor: PDF.alt },
     willDrawPage: paint,
   };
-  const catBar = (cat, label, y) => {
+  const catBar = (cat, label, y, info = null) => {
     const rgb = CAT_RGB[cat.color] || PDF.gold;
     fill(rgb); doc.roundedRect(M, y, W - 2 * M, 8, 1.5, 1.5, 'F');
     doc.rect(M, y + 4, W - 2 * M, 4, 'F');
     color(cat.color === 'gold' || !CAT_RGB[cat.color] ? [20, 20, 30] : PDF.white); font(11);
     doc.text(label.toUpperCase(), M + 3, y + 5.6, { charSpace: 0.4 });
+    if (info?.series) { font(8.5); doc.text(`Ø ${info.avg} PKT.  •  ${info.participants} SPIELER  •  ${info.series} SERIEN`, W - M - 3, y + 5.6, { align: 'right' }); }
     return y + 8;
   };
   const room = (y, need) => { if (y + need > H - FOOT - 4) { newPage(subtitle); return TOP; } return y; };
@@ -176,7 +177,7 @@ export async function exportResultsPdf(pub, eventId, { internal = false, assets 
   subtitle = `${ev.name}  •  ${fmtDate(ev.date, true)}  •  Tagesrangliste`;
   paint();
   const st = eventStats(c, pub.players, pub.series, ev.id);
-  const stats = [['SERIEN', st.seriesCount], ['TEILNEHMER', st.participants], ['Ø PUNKTE', st.avg], ['RE-BUYS', st.rebuys]];
+  const stats = [['GESPIELTE SERIEN', st.seriesCount], ['TEILNEHMER', st.participants], ['Ø ALLE SERIEN', st.avg], ['BESTES BRETT', Math.max(...st.best)]];
   const sw = (W - 2 * M - 9) / 4;
   stats.forEach(([k, v], i) => {
     const x = M + i * (sw + 3);
@@ -189,10 +190,10 @@ export async function exportResultsPdf(pub, eventId, { internal = false, assets 
   for (const cat of c.categories) {
     const list = rk[cat.id] || [];
     y = room(y, 22);
-    y = catBar(cat, `${cat.name}  –  Tagesrangliste`, y);
+    y = catBar(cat, `${cat.name}  –  Tagesrangliste`, y, st.byCat?.[cat.id]);
     autoTable(doc, { ...tableTheme, startY: y,
-      head: [['RANG', 'NAME', 'B1', 'B2', 'B3', 'TOTAL', 'RE-BUYS', 'WC-PKT.']],
-      body: list.length ? list.map((r) => [r.rank, displayName(r.player, true), r.best.b1, r.best.b2, r.best.b3, r.best.total, r.rebuys, rankPoints(c, r.rank)]) : [['', 'Noch keine Resultate', '', '', '', '', '', '']],
+      head: [['RANG', 'NAME', 'B1', 'B2', 'B3', 'TOTAL', 'SERIEN', 'WC-PKT.']],
+      body: list.length ? list.map((r) => [r.rank, displayName(r.player, true), r.best.b1, r.best.b2, r.best.b3, r.best.total, r.count, rankPoints(c, r.rank)]) : [['', 'Noch keine Resultate', '', '', '', '', '', '']],
       columnStyles: { 0: { cellWidth: 13, halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center', fontStyle: 'bold', textColor: PDF.gold2 }, 6: { halign: 'center', textColor: PDF.slate }, 7: { halign: 'center', textColor: PDF.gold } },
       didParseCell: (d) => { if (d.section === 'body' && list.length && d.row.index === 0) { d.cell.styles.fontStyle = 'bold'; if (d.column.index <= 1) d.cell.styles.textColor = PDF.gold2; } if (d.section === 'head' && d.column.index !== 1) d.cell.styles.halign = 'center'; },
     });

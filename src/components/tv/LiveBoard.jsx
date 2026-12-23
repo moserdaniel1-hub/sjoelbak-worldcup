@@ -70,21 +70,20 @@ export function Ticker({ items, label = 'BREAKING' }) {
   );
 }
 
-export function StatsBar({ stats }) {
+export function StatsBar({ stats, cats = [] }) {
   const Item = ({ k, v }) => <span><span className="text-slate-100">{k}:</span> <span className="text-white">{v}</span></span>;
   return (
     <div className="bc-glass mx-10 flex h-[62px] items-center gap-6 rounded-xl px-6 font-display text-[27px] font-semibold uppercase">
       <span className="flex items-center gap-2"><span className="live-dot h-3 w-3 rounded-full bg-red-500" /><span className="bc-gold-text">Live-Statistik heute:</span></span>
       <Item k="Gespielte Serien" v={stats.seriesCount} /><span className="text-amber-500/60">|</span>
       <Item k="Teilnehmer" v={stats.participants} /><span className="text-amber-500/60">|</span>
-      <Item k="Ø-Schnitt" v={`${stats.avg} Pkt.`} /><span className="text-amber-500/60">|</span>
-      <Item k="Beste Bretter" v={`B1: ${stats.best[0]} • B2: ${stats.best[1]} • B3: ${stats.best[2]}`} /><span className="text-amber-500/60">|</span>
-      <Item k="Re-Buys heute" v={stats.rebuys} />
+      <Item k="Ø-Schnitt" v={cats.length > 1 && stats.byCat ? cats.map((c) => `${c.name} ${stats.byCat[c.id]?.avg || '–'}`).join(' • ') : `${stats.avg} Pkt.`} /><span className="text-amber-500/60">|</span>
+      <Item k="Beste Bretter" v={`B1: ${stats.best[0]} • B2: ${stats.best[1]} • B3: ${stats.best[2]}`} />
     </div>
   );
 }
 
-function CategoryTable({ cat, rows, topN, now, compact, high }) {
+function CategoryTable({ cat, rows, topN, now, compact, high, avg }) {
   const col = catColor(cat);
   const list = rows.slice(0, topN);
   const rowH = compact ? 40 : 44;
@@ -93,7 +92,7 @@ function CategoryTable({ cat, rows, topN, now, compact, high }) {
     <div className={`flex flex-col overflow-hidden rounded-2xl ${col.frame}`}>
       <div className={`flex h-[58px] shrink-0 items-center justify-between px-5 font-display text-[32px] font-bold uppercase ${col.head}`}>
         <span className="flex min-w-0 items-center gap-3"><span className="bc-star text-[30px]">★</span><span className="truncate">Kategorie: {cat.name}</span></span>
-        <span className="bc-live text-[20px]"><span className="live-dot">((•))</span> LIVE</span>
+        <span className="flex shrink-0 items-center gap-3">{avg > 0 && <span className="rounded-md bg-black/30 px-2 py-0.5 text-[22px] text-white">Ø {avg}</span>}<span className="bc-live text-[20px]"><span className="live-dot">((•))</span> LIVE</span></span>
       </div>
       <div className={`grid ${cols} items-center border-b border-[#e8c46a]/30 bg-gradient-to-b from-[#16264a] to-[#0d1830] px-3 py-1 font-display text-[21px] font-semibold uppercase text-slate-300`}>
         <span className="text-center">Rang</span><span className="pl-2">Name</span><span className="text-center">B1</span><span className="text-center">B2</span><span className="text-center">B3</span><span className="text-center text-[#f3cf6d]">Total</span>
@@ -139,9 +138,9 @@ export default function LiveBoard({ data, now }) {
       <StadiumBg config={config} />
       <div className="relative flex h-full flex-col">
         <TvHeader config={config} now={now} />
-        <StatsBar stats={b.stats} />
+        <StatsBar stats={b.stats} cats={cats} />
         <div className="mx-10 mt-5 grid min-h-0 flex-1 gap-8" style={{ gridTemplateColumns: `repeat(${cats.length}, minmax(0,1fr))` }}>
-          {cats.map((c) => <CategoryTable key={c.id} cat={c} rows={b.ranking[c.id] || []} topN={config.topN || 10} now={now} compact={cats.length > 3} high={b.highs[c.id]} />)}
+          {cats.map((c) => <CategoryTable key={c.id} cat={c} rows={b.ranking[c.id] || []} topN={config.topN || 10} now={now} compact={cats.length > 3} high={b.highs[c.id]} avg={b.stats.byCat?.[c.id]?.avg} />)}
         </div>
         <div className="bc-glass mx-10 mb-[72px] mt-4 flex h-[60px] items-center gap-4 overflow-hidden rounded-xl !bg-gradient-to-r from-[#5c0b14]/95 via-[#8a1422]/85 to-[#5c0b14]/95 px-6 font-display text-[27px] font-semibold">
           <span className="bc-gold-text shrink-0 font-bold uppercase">⚡ KI-Newsflash:</span>

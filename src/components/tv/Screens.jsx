@@ -158,7 +158,7 @@ export function InfoSlide({ config, now }) {
             <div className="bc-gold-text font-display text-[52px] font-bold uppercase">So funktioniert's</div>
             <ul className="mt-4 space-y-3 font-display text-[36px] text-slate-100">
               <li>🎯 3 Bretter pro Serie – max. {config.maxPerBoard} Pkt. pro Brett</li>
-              <li>💰 1 Serie = {fmtMoney(config.entryFee, config.currency)} – beliebig viele Re-Buys</li>
+              <li>💰 1 Serie = {fmtMoney(config.entryFee, config.currency)} – beliebig oft nachkaufen</li>
               <li>🏆 Beste Serie des Tages zählt</li>
               <li>🌍 Worldcup-Punkte: {config.points.join(', ')}, danach {config.pointsRest}</li>
               <li>⭐ +{config.bonusHighscore} Bonus für Tages-Highscore (1 Brett)</li>

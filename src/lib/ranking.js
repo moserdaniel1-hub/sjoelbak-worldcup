@@ -152,6 +152,16 @@ export function records(config, players, series, eventId = null) {
   return out;
 }
 
+/** Durchschnitt aller gespielten Serien je Kategorie: { [catId]: { avg, series, participants } } */
+function catAverages(config, players, ev) {
+  const catOf = new Map(players.map((p) => [p.id, p.category]));
+  const out = {};
+  for (const c of config.categories) out[c.id] = { avg: 0, series: 0, participants: 0, sum: 0, ids: new Set() };
+  for (const s of ev) { const o = out[catOf.get(s.playerId)]; if (!o) continue; o.series++; o.sum += s.total; o.ids.add(s.playerId); }
+  for (const o of Object.values(out)) { o.avg = o.series ? Math.round(o.sum / o.series) : 0; o.participants = o.ids.size; delete o.sum; delete o.ids; }
+  return out;
+}
+
 export function eventStats(config, players, series, eventId) {
   const ev = eventSeries(series, eventId);
   const participants = new Set(ev.map((s) => s.playerId)).size;
@@ -165,6 +175,7 @@ export function eventStats(config, players, series, eventId) {
     best,
     rebuys: Math.max(0, ev.length - participants),
     cash: ev.length * (Number(config.entryFee) || 0),
+    byCat: catAverages(config, players, ev),
   };
 }
 
