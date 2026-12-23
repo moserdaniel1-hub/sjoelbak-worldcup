@@ -83,7 +83,7 @@ function LiveView({ pub, src, local, wantPdf, updated }) {
           <div className="bc-glass-soft mx-auto mt-2 inline-block rounded-full px-4 py-1 text-sm text-slate-200">{st.seriesCount} Serien • {st.participants} Teilnehmer • Ø {st.avg} Pkt.</div>
           <Countdown config={c} ended={ended} />
           <SponsorCarousel logos={assets.sponsors} />
-          <button onClick={() => exportResultsPdf(pub, eventId)} className={`bc-btn ${wantPdf ? 'bc-gold' : 'bc-slate'} mt-4 w-full py-3.5 text-lg`}>
+          <button onClick={() => exportResultsPdf(pub, eventId, { assets: { logo: assets.logo, sponsors: assets.sponsors } })} className={`bc-btn ${wantPdf ? 'bc-gold' : 'bc-slate'} mt-4 w-full py-3.5 text-lg`}>
             <span className="bc-ico">📄</span> Rangliste als PDF herunterladen
           </button>
         </header>
