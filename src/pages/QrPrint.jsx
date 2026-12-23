@@ -79,7 +79,7 @@ function Card({ c, url, qr, big, small, dates, dashed }) {
         <QRCodeSVG value={url} level="M" data-qr="1" style={{ width: `${qr}mm`, height: `${qr}mm` }} />
       </div>
       <div className="font-semibold" style={{ fontSize: big ? '5.5mm' : small ? '2.8mm' : '3.6mm' }}>
-        Code mit der Handy-Kamera scannen – Rangliste, Highscores &amp; Worldcup-Stand live
+        Code mit der Handy-Kamera scannen – Tagesrangliste, Highscores &amp; Countdown live
       </div>
       {!small && <div className="text-slate-600" style={{ fontSize: big ? '4.5mm' : '3mm' }}>{c.venueName} • {c.address}</div>}
       {big && <div className="text-slate-600" style={{ fontSize: '4mm' }}>Termine {c.season}: {dates}</div>}
@@ -139,7 +139,7 @@ async function downloadQr(c, dates) {
   y += q + 68 + 70;
   // Beschreibung, Ort, Termine
   g.fillStyle = '#0f172a'; g.font = `600 38px ${sans}`;
-  for (const l of wrap(g, 'Code mit der Handy-Kamera scannen – Rangliste, Highscores & Worldcup-Stand live', W - 140)) { g.fillText(l, cx, y); y += 50; }
+  for (const l of wrap(g, 'Code mit der Handy-Kamera scannen – Tagesrangliste, Highscores & Countdown live', W - 140)) { g.fillText(l, cx, y); y += 50; }
   y += 14;
   g.fillStyle = '#475569'; g.font = `400 32px ${sans}`;
   for (const l of wrap(g, `${c.venueName} • ${c.address}`, W - 140)) { g.fillText(l, cx, y); y += 44; }

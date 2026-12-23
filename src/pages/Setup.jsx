@@ -201,6 +201,11 @@ function Rules({ state }) {
           <Field label="Bonus Tages-Einzelbrett-Highscore">{num('bonusHighscore')}</Field>
           <Field label={`Streichresultate (von ${c.events.length} Events)`}>{num('dropResults')}</Field>
         </div>
+        <div className="mt-4">
+          <Toggle checked={c.worldcupSecret !== false} onChange={(v) => cfg((x) => { x.worldcupSecret = v; })}
+            label="Worldcup-Gesamtwertung bis zum Finale geheim halten (Überraschung)"
+            hint="Empfohlen. TV und Gäste-Handys zeigen nur die Tagesranglisten. Die Gesamtwertung (mit Streichresultat) erscheint automatisch, sobald der letzte Event beendet ist. Du selbst siehst den Zwischenstand jederzeit unter „Backup, PDF & Sync“ → „🔒 Interner Worldcup-Zwischenstand“." />
+        </div>
         <p className="mt-4 text-sm text-slate-400">
           Pro Event zählt die beste Serie jedes Spielers (Re-Buys erlaubt). Tie-Breaker: 1) höchstes Einzelbrett, 2) früheres Brett (Höchstwert auf B1 vor B2 vor B3), 3) zweithöchstes Einzelbrett, 4) früher gespielt.
           Der Bonus geht pro Kategorie an den Spieler mit dem höchsten Einzelbrett des Tages (bei Gleichstand: wer ihn zuerst erzielt hat).
@@ -543,8 +548,9 @@ function BackupTab({ state }) {
             <select className="input" value={pdfEvent} onChange={(e) => setPdfEvent(e.target.value)}>{c.events.map((e) => <option key={e.id} value={e.id}>{e.name} – {fmtDate(e.date)}</option>)}</select>
           </Field>
           <Btn variant="gold" onClick={() => exportResultsPdf(publicSnapshot(state), pdfEvent)}>📄 PDF erstellen</Btn>
+          <Btn variant="dark" onClick={() => exportResultsPdf(publicSnapshot(state), pdfEvent, { internal: true })}>🔒 Interner Worldcup-Zwischenstand (nur für dich)</Btn>
         </div>
-        <p className="mt-3 text-sm text-slate-400">Enthält Tagesranglisten aller Kategorien, die Worldcup-Gesamtwertung inkl. Streichresultat sowie die Rekorde (1 Brett / 3 Bretter). Gäste können das PDF über den QR-Code am Event-Ende auf /live selbst erzeugen.</p>
+        <p className="mt-3 text-sm text-slate-400">Enthält Tagesranglisten aller Kategorien und die Rekorde (1 Brett / 3 Bretter). Die Worldcup-Gesamtwertung kommt erst nach dem letzten Event dazu (geheim bis zum Finale) – den Zwischenstand siehst nur du über den Knopf „🔒 Intern“. Gäste können das PDF über den QR-Code am Event-Ende auf /live selbst erzeugen.</p>
       </Card>
       <Card title="Live-Resultate per QR-Code: Offline vs. Online" accent className="xl:col-span-2">
         <div className="grid gap-6 lg:grid-cols-[1fr_auto]">

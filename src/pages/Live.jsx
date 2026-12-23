@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../lib/store';
 import { publicSnapshot, exportResultsPdf } from '../lib/exporters';
-import { eventRanking, worldcupStandings, records, dayBoardHighscores, eventStats, nextEvent, isEventEnded } from '../lib/ranking';
+import { eventRanking, worldcupStandings, records, dayBoardHighscores, eventStats, nextEvent, isEventEnded, worldcupRevealed, seasonComplete } from '../lib/ranking';
 import { useNow } from '../components/ui';
 import { catColor } from '../lib/defaults';
 import { displayName, fmtDate, fmtTime, parseDate, copyText } from '../lib/utils';
@@ -314,9 +314,21 @@ function Worldcup({ pub }) {
   const done = c.events.filter((e) => isEventEnded(pub.eventState, e.id)).length;
   const [cat, setCat] = useState(c.categories[0]?.id);
   const rows = wc[cat] || [];
+  if (!worldcupRevealed(c, pub.eventState)) {
+    const last = c.events[c.events.length - 1];
+    return (
+      <div className="bc-glass rounded-2xl p-6 text-center">
+        <div className="text-6xl">🤫🏆</div>
+        <div className="bc-gold-text mt-3 font-display text-3xl font-extrabold uppercase">Worldcup-Gesamtwertung</div>
+        <div className="mt-2 font-display text-xl font-bold uppercase">Bleibt geheim bis zum Finale!</div>
+        <p className="mt-3 text-sm text-slate-300">Die Punkte aller Events werden laufend zusammengezählt. Wer den Worldcup {c.season} gewinnt, wird erst nach dem letzten Event{last ? ` (${last.name}, ${fmtDate(last.date, true)})` : ''} enthüllt – das Streichresultat wird ebenfalls erst dann berücksichtigt.</p>
+        <p className="mt-3 text-sm text-[#e8c46a]">Bereits gespielt: {done} von {c.events.length} Events</p>
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
-      <div className="text-xs font-semibold uppercase text-amber-300">Stand nach {done} von {c.events.length} Events (nur abgeschlossene Events zählen)</div>
+      <div className="text-xs font-semibold uppercase text-amber-300">{seasonComplete(c, pub.eventState) ? `🏆 Schlussrangliste nach allen ${c.events.length} Events (inkl. Streichresultat)` : `Stand nach ${done} von ${c.events.length} Events – Streichresultat erst am Schluss`}</div>
       <div className="flex gap-1">{c.categories.map((x) => <button key={x.id} onClick={() => setCat(x.id)} className={`flex-1 rounded-lg border px-2 py-2 font-display text-sm font-bold uppercase ${cat === x.id ? (TAB_STYLE[x.color] || TAB_STYLE.gold).on : (TAB_STYLE[x.color] || TAB_STYLE.gold).off}`}>{x.name}</button>)}</div>
       <div className="bc-frame bc-frame-gold overflow-hidden rounded-2xl">
         <div className="grid gap-1 bg-gradient-to-b from-[#16264a] to-[#0d1830] px-3 py-1.5 text-[11px] font-semibold uppercase text-slate-400" style={{ gridTemplateColumns: `28px 1fr repeat(${c.events.length}, 34px) 40px` }}>

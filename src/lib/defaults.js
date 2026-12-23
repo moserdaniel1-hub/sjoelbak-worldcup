@@ -91,6 +91,7 @@ export const defaultConfig = () => ({
   pointsRest: 1,
   bonusHighscore: 1,
   dropResults: 1,
+  worldcupSecret: true, // Worldcup-Gesamtwertung erst nach dem letzten Event zeigen (Überraschung)
   media: [], // {id,name,kind:'video'|'image',size,duration,mime,addedAt}
   slots: { intro: [], intro2: [], ad1: [], ad2: [], sponsors: [] },
   extraKeys: [], // {id,label,mediaIds:[],color,duration}

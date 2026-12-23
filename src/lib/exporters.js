@@ -1,6 +1,6 @@
 // Exporte: Excel/CSV (Spieler), PDF (Ranglisten), JSON-Backup, öffentlicher Live-Snapshot
 import { downloadBlob, displayName, fmtDate, fmtTime, slug } from './utils';
-import { eventRanking, worldcupStandings, records, eventStats, rankPoints, wcCell, isEventEnded } from './ranking';
+import { eventRanking, worldcupStandings, records, eventStats, rankPoints, wcCell, isEventEnded, worldcupRevealed, seasonComplete } from './ranking';
 import { getMediaBlob, putMediaBlob, blobToDataUrl, dataUrlToBlob } from './media';
 import { dataOf } from './store';
 
@@ -62,6 +62,7 @@ export function publicSnapshot(state) {
       maxPerBoard: c.maxPerBoard, topN: c.topN, points: c.points, pointsRest: c.pointsRest, bonusHighscore: c.bonusHighscore, dropResults: c.dropResults,
       show: { newsText: c.show.newsText }, tickerExtra: c.tickerExtra,
       music: { enabled: !!c.music?.enabled, volume: c.music?.volume ?? 35 },
+      worldcupSecret: c.worldcupSecret !== false,
       logoId: c.logoId, bgImageId: c.bgImageId, bgMode: c.bgMode, bgDim: c.bgDim },
     players: d.players.map((p) => p.consent === false
       ? { id: p.id, nr: p.nr, first: '', last: `Spieler #${p.nr}`, category: p.category, dupMark: '', consent: true }
@@ -72,7 +73,7 @@ export function publicSnapshot(state) {
 }
 
 /** PDF mit Tagesrangliste(n), Worldcup-Wertung und Rekorden */
-export async function exportResultsPdf(pub, eventId) {
+export async function exportResultsPdf(pub, eventId, { internal = false } = {}) {
   const { jsPDF } = await import('jspdf');
   const { autoTable } = await import('jspdf-autotable');
   const c = pub.config;
@@ -104,9 +105,13 @@ export async function exportResultsPdf(pub, eventId) {
     });
     y = doc.lastAutoTable.finalY + 6;
   }
-  // Worldcup
+  // Worldcup – öffentlich erst nach dem letzten Event (Überraschung); intern für die Turnierleitung jederzeit
+  const showWc = internal || worldcupRevealed(c, pub.eventState);
   const done = c.events.filter((e) => isEventEnded(pub.eventState, e.id)).length;
-  doc.addPage(); header(`Worldcup-Gesamtwertung ${c.season || ''} nach ${done} von ${c.events.length} Events (Variante A, ${c.dropResults} Streichresultat)`);
+  if (showWc) {
+  doc.addPage(); header(seasonComplete(c, pub.eventState)
+    ? `Worldcup-Schlussrangliste ${c.season || ''} (${c.events.length} Events, ${c.dropResults} Streichresultat)`
+    : `${internal ? 'INTERN – NICHT VERÖFFENTLICHEN • ' : ''}Worldcup-Zwischenstand nach ${done} von ${c.events.length} Events (Streichresultat erst am Schluss)`);
   const wc = worldcupStandings(c, pub.players, pub.series, pub.eventState);
   y = 32;
   for (const cat of c.categories) {
@@ -117,6 +122,7 @@ export async function exportResultsPdf(pub, eventId) {
       styles: { fontSize: 8.5, cellPadding: 1.4 }, headStyles: { fillColor: [30, 41, 59] }, margin: { left: 12, right: 12 },
     });
     y = doc.lastAutoTable.finalY + 6;
+  }
   }
   const rec = records(c, pub.players, pub.series);
   autoTable(doc, {
