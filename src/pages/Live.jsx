@@ -101,7 +101,7 @@ function LiveView({ pub, src, local, wantPdf, updated }) {
           </div>
         </nav>
         <main className="px-3 pt-4">
-          {c.categories.some((x) => x.id === tab) && <CategoryList cat={c.categories.find((x) => x.id === tab)} rows={rk[tab] || []} high={highs[tab]} ev={ev} />}
+          {c.categories.some((x) => x.id === tab) && <CategoryList cat={c.categories.find((x) => x.id === tab)} rows={rk[tab] || []} high={highs[tab]} ev={ev} avg={st.byCat?.[tab]?.avg} />}
           {tab === 'hs' && <Highscores pub={pub} eventId={eventId} />}
           {tab === 'wc' && <Worldcup pub={pub} />}
         </main>
@@ -243,7 +243,7 @@ function Countdown({ config, ended }) {
   );
 }
 
-function CategoryList({ cat, rows, high, ev }) {
+function CategoryList({ cat, rows, high, ev, avg }) {
   const col = catColor(cat);
   const cols = 'grid-cols-[30px_minmax(0,1fr)_34px_34px_34px_48px]';
   const share = async () => {
@@ -253,7 +253,7 @@ function CategoryList({ cat, rows, high, ev }) {
   };
   return (
     <div className={`overflow-hidden rounded-2xl ${col.frame}`}>
-      <div className={`flex items-center gap-2 px-4 py-2.5 font-display text-xl font-bold uppercase ${col.head}`}><span className="bc-star">★</span>Kategorie: {cat.name}</div>
+      <div className={`flex items-center gap-2 px-4 py-2.5 font-display text-xl font-bold uppercase ${col.head}`}><span className="bc-star">★</span><span className="flex-1">Kategorie: {cat.name}</span>{avg > 0 && <span className="rounded-md bg-black/30 px-2 py-0.5 text-sm text-white">Ø {avg} Pkt.</span>}</div>
       <div className={`grid ${cols} gap-1 border-b border-[#e8c46a]/25 bg-gradient-to-b from-[#16264a] to-[#0d1830] px-3 py-1.5 font-display text-[13px] font-semibold uppercase text-slate-300`}>
         <span>#</span><span>Name</span><span className="text-center">B1</span><span className="text-center">B2</span><span className="text-center">B3</span><span className="text-right text-[#f3cf6d]">Total</span>
       </div>

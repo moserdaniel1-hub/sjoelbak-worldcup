@@ -36,7 +36,7 @@ export function PlayerCard({ state, player, compact }) {
       {r && (
         <div className={`mt-3 border-t border-slate-700 pt-3 ${compact ? 'flex items-center gap-4' : ''}`}>
           <div className="font-display text-2xl font-bold uppercase">Bestes Total: <span className="bc-gold-text">{r.best.total} Pkt.</span></div>
-          <div className="text-sm text-slate-300">B1: {r.best.b1} | B2: {r.best.b2} | B3: {r.best.b3} • Re-Buys: <b>{r.rebuys}</b></div>
+          <div className="text-sm text-slate-300">B1: {r.best.b1} | B2: {r.best.b2} | B3: {r.best.b3} • Serien: <b>{r.count}</b></div>
         </div>
       )}
       {info.hs && <div className="mt-2 inline-block rounded-md border border-[#f6dd96] bg-gradient-to-b from-[#f3d27a]/30 to-[#b98021]/30 px-2 py-1 text-xs font-semibold text-[#fde9b0] shadow-[0_0_12px_rgba(232,196,106,.3)]">+{config.bonusHighscore} Bonuspunkt (Tages-Highscore Brett {info.hs.board}: {info.hs.value})</div>}
