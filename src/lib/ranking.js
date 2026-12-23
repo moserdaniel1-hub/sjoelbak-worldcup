@@ -92,11 +92,27 @@ export function wcCell(r, i, star = '★') {
  * Worldcup-Gesamtwertung mit Streichresultat.
  * Es zählen nur abgeschlossene Events (eventState[id].ended); laufende/kommende Events bleiben leer.
  */
+/** Alle Events der Saison abgeschlossen? */
+export const seasonComplete = (config, eventState) => config.events.length > 0 && config.events.every((e) => isEventEnded(eventState, e.id));
+/** Ist der Finaltag (letzter Event) aktiv und noch nicht beendet? */
+export const isFinalDay = (config, eventState) => {
+  const last = config.events[config.events.length - 1];
+  return !!last && config.activeEventId === last.id && !isEventEnded(eventState, last.id);
+};
+/**
+ * Darf der Worldcup-Stand öffentlich gezeigt werden? Nach Event 1, 2, 3 … ja (Zwischenstand).
+ * Am Finaltag bleibt er geheim (Spannung!) und wird nach dem letzten Event als Schlussrangliste enthüllt.
+ */
+export const worldcupRevealed = (config, eventState) => config.worldcupSecret === false || !isFinalDay(config, eventState);
+
 export function worldcupStandings(config, players, series, eventState) {
   const evs = config.events;
   const perEvent = evs.map((e) => (isEventEnded(eventState, e.id) ? eventPoints(config, players, series, e.id) : new Map()));
   const countedSeries = series.filter((s) => isEventEnded(eventState, s.eventId));
-  const counted = Math.max(1, evs.length - (config.dropResults || 0));
+  // Während der Saison wird alles laufend zusammengezählt; das Streichresultat gilt erst, wenn alle Events
+  // abgeschlossen sind. Wer nicht an allen Events war, hat sein Streichresultat im verpassten Event (0 Punkte).
+  const final = seasonComplete(config, eventState);
+  const counted = final ? Math.max(1, evs.length - (config.dropResults || 0)) : evs.length;
   const res = {};
   config.categories.forEach((c) => (res[c.id] = []));
   for (const p of players) {

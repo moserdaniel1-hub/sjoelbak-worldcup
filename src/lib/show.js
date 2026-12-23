@@ -2,6 +2,7 @@
 // Dadurch zeigen Split-Vorschau und separates TV-Fenster exakt dasselbe,
 // ohne dass ein „Master-Timer“ laufen muss.
 import { dataOf, mutate } from './store';
+import { worldcupRevealed } from './ranking';
 import { BLOCK_TYPES } from './defaults';
 import { uid } from './utils';
 
@@ -75,7 +76,7 @@ export function resolveTv(state, now) {
     // Nach Event-Ende wechseln Tagessieger und Worldcup-Stand alle 20 Sekunden
     const since = Math.max(0, now - (data.eventState[evId].endedAt || tv.anchor || now));
     const n = Math.floor(since / (ENDED_SLIDE_SEC * 1000));
-    const screen = n % 2 === 0 ? 'ended' : 'worldcup';
+    const screen = n % 2 === 1 && worldcupRevealed(config, data.eventState) ? 'worldcup' : 'ended';
     return { screen, key: `${screen}-${n}`, remaining: ENDED_SLIDE_SEC * 1000 - (since % (ENDED_SLIDE_SEC * 1000)) };
   }
 

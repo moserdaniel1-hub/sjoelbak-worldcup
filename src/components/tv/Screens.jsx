@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaUrl } from '../../lib/media';
 import { getSharedVideo, unlockSound, useUnlocked } from '../../lib/sound';
 import { slotMediaIds, sponsorWallIds } from '../../lib/show';
-import { eventRanking, nextEvent, newsflash, tickerItems, records, worldcupStandings, wcCell, isEventEnded } from '../../lib/ranking';
+import { eventRanking, nextEvent, newsflash, tickerItems, records, worldcupStandings, wcCell, isEventEnded, worldcupRevealed } from '../../lib/ranking';
 import { catColor } from '../../lib/defaults';
 import { displayName, fmtDate, fmtMoney, parseDate } from '../../lib/utils';
 import { Crest, VenueLogo, LiveQr, StadiumBg, FlipCountdown } from './Brand';
@@ -290,6 +290,22 @@ export function EndedScreen({ data, now }) {
   );
 }
 
+/** Platzhalter, solange die Worldcup-Gesamtwertung geheim ist */
+function WorldcupSecret({ config }) {
+  const last = config.events[config.events.length - 1];
+  return (
+    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden text-center text-white">
+      <StadiumBg config={config} />
+      <div className="relative">
+        <Crest config={config} size={220} />
+        <div className="bc-gold-text mt-8 font-display text-[96px] font-extrabold uppercase leading-none">Worldcup-Sieger {config.season}</div>
+        <div className="mt-6 font-display text-[54px] font-bold uppercase">🤫 Finaltag – alles ist offen!</div>
+        {last && <div className="mt-4 font-display text-[38px] uppercase text-[#e8c46a]">Enthüllung nach {last.name}</div>}
+      </div>
+    </div>
+  );
+}
+
 /** Kompakter Name für enge Tabellen: „Nachname V.“ (anonyme Spieler bleiben „Spieler #Nr“) */
 const shortName = (p) => (p.first && p.consent !== false ? `${p.last} ${p.first[0]}.${p.dupMark ? ` ${p.dupMark}` : ''}` : displayName(p, true));
 
@@ -298,6 +314,7 @@ export function WorldcupScreen({ data }) {
   const { config } = data;
   const wc = useMemo(() => worldcupStandings(config, data.players, data.series, data.eventState), [data, config]);
   const done = config.events.filter((e) => isEventEnded(data.eventState, e.id)).length;
+  if (!worldcupRevealed(config, data.eventState)) return <WorldcupSecret config={config} />;
   const topN = config.topN || 10;
   const cols = `40px minmax(0,1fr) repeat(${config.events.length}, 50px) 64px`;
   return (
