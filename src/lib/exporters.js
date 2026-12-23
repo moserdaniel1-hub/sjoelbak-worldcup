@@ -2,7 +2,7 @@
 import { downloadBlob, displayName, fmtDate, fmtTime, slug } from './utils';
 import { eventRanking, worldcupStandings, records, eventStats, rankPoints, wcCell, isEventEnded, worldcupRevealed, seasonComplete } from './ranking';
 import { getMediaBlob, putMediaBlob, blobToDataUrl, dataUrlToBlob } from './media';
-import { dataOf } from './store';
+import { dataOf, getState } from './store';
 
 const playerRows = (players, config, seriesByPlayer) =>
   [...players].sort((a, b) => a.nr - b.nr).map((p) => ({
@@ -72,67 +72,179 @@ export function publicSnapshot(state) {
   };
 }
 
-/** PDF mit Tagesrangliste(n), Worldcup-Wertung und Rekorden */
-export async function exportResultsPdf(pub, eventId, { internal = false } = {}) {
+// ---------- PDF im TV-Look (dunkelblau/gold, Emblem, Sponsoren) ----------
+const PDF = { bg: [7, 16, 41], panel: [15, 29, 61], alt: [19, 36, 74], head: [26, 44, 86], gold: [232, 196, 106], gold2: [243, 207, 109],
+  white: [255, 255, 255], slate: [148, 163, 184], dim: [90, 104, 130] };
+const CAT_RGB = { gold: [232, 196, 106], red: [244, 63, 94], pink: [244, 114, 182], cyan: [34, 211, 238], blue: [96, 165, 250], green: [52, 211, 153], purple: [192, 132, 252] };
+const PDF_LOGO = `${import.meta.env.BASE_URL}logo-worldcup.webp`;
+
+/** Bild-URL → PNG (jsPDF versteht kein WebP) inkl. Seitenverhältnis */
+async function pdfImage(url) {
+  if (!url) return null;
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const max = 600, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.naturalWidth * sc)); cv.height = Math.max(1, Math.round(img.naturalHeight * sc));
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    return { data: cv.toDataURL('image/png'), ratio: cv.width / cv.height };
+  } catch { return null; }
+}
+
+/** Logo + Sponsoren für das PDF: vorhandene URLs (Gäste-Seite) oder direkt aus dem Speicher dieses Geräts */
+async function pdfAssets(config, assets) {
+  let logoUrl = assets?.logo || null;
+  let sponsorUrls = assets?.sponsors || null;
+  if (!assets) {
+    const { guestSponsorIds } = await import('./publicassets');
+    const url = async (id) => { const b = id ? await getMediaBlob(id) : null; return b ? URL.createObjectURL(b) : null; };
+    const full = getState()?.config || config; // der öffentliche Auszug enthält keine Medienliste
+    logoUrl = await url(full.logoId);
+    sponsorUrls = (await Promise.all(guestSponsorIds(full).map(url))).filter(Boolean);
+  }
+  const [logo, ...sponsors] = await Promise.all([pdfImage(logoUrl || PDF_LOGO), ...(sponsorUrls || []).slice(0, 12).map(pdfImage)]);
+  return { logo, sponsors: sponsors.filter(Boolean) };
+}
+
+/** PDF mit Tagesrangliste(n), Worldcup-Wertung und Rekorden – im Design der TV-Anzeige */
+export async function exportResultsPdf(pub, eventId, { internal = false, assets = null } = {}) {
   const { jsPDF } = await import('jspdf');
   const { autoTable } = await import('jspdf-autotable');
   const c = pub.config;
   const ev = c.events.find((e) => e.id === eventId) || c.events[0];
+  const { logo, sponsors } = await pdfAssets(c, assets);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const W = doc.internal.pageSize.getWidth();
-  const header = (title) => {
-    doc.setFillColor(15, 23, 42); doc.rect(0, 0, W, 26, 'F');
-    doc.setTextColor(245, 158, 11); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-    doc.text(c.title.toUpperCase(), 12, 11);
-    doc.setTextColor(255, 255, 255); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
-    doc.text(`${c.venueName} · ${c.address}`, 12, 17);
-    doc.text(title, 12, 22.5);
-    doc.setTextColor(20, 20, 20);
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const M = 12, TOP = 46, FOOT = sponsors.length ? 32 : 14;
+  const fill = (rgb) => doc.setFillColor(...rgb), color = (rgb) => doc.setTextColor(...rgb), draw = (rgb) => doc.setDrawColor(...rgb);
+  const font = (size, style = 'bold') => { doc.setFont('helvetica', style); doc.setFontSize(size); };
+  let subtitle = '';
+  const painted = new Set();
+
+  // Seitenrahmen: Hintergrund, Kopf mit Emblem, Fuss mit Sponsoren
+  const paint = () => {
+    const n = doc.internal.getCurrentPageInfo().pageNumber;
+    if (painted.has(n)) return;
+    painted.add(n);
+    fill(PDF.bg); doc.rect(0, 0, W, H, 'F');
+    fill([12, 26, 60]); doc.rect(0, 0, W, 38, 'F');
+    draw(PDF.gold); doc.setLineWidth(0.8); doc.line(0, 38, W, 38);
+    doc.setLineWidth(0.25); doc.line(0, 39.3, W, 39.3);
+    if (logo) { const s = 30; doc.addImage(logo.data, 'PNG', M, 4, s * Math.min(1, logo.ratio), s / Math.max(1, logo.ratio)); }
+    const tx = M + 36;
+    color(PDF.gold); font(19); doc.text((c.title || '').toUpperCase(), tx, 15, { maxWidth: W - tx - M });
+    color(PDF.slate); font(9.5, 'normal'); doc.text(`${c.venueName || ''}  •  ${c.address || ''}`, tx, 22);
+    color(PDF.white); font(12); doc.text(subtitle.toUpperCase(), tx, 31, { maxWidth: W - tx - M });
+    // Fuss
+    if (sponsors.length) {
+      const y0 = H - FOOT + 3;
+      color(PDF.gold); font(7.5); doc.text('MIT UNTERSTÜTZUNG VON', W / 2, y0, { align: 'center', charSpace: 0.6 });
+      const n2 = Math.min(sponsors.length, 6), gap = 3, bw = (W - 2 * M - gap * (n2 - 1)) / n2, bh = 16;
+      const offset = (n - 1) * n2 % sponsors.length; // auf jeder Seite andere Sponsoren zuerst
+      for (let i = 0; i < n2; i++) {
+        const sp = sponsors[(offset + i) % sponsors.length];
+        const x = M + i * (bw + gap), y = y0 + 2.5;
+        fill(PDF.white); doc.roundedRect(x, y, bw, bh, 2, 2, 'F');
+        const pad = 1.8, aw = bw - 2 * pad, ah = bh - 2 * pad;
+        const w = Math.min(aw, ah * sp.ratio), h = w / sp.ratio;
+        doc.addImage(sp.data, 'PNG', x + (bw - w) / 2, y + (bh - h) / 2, w, h);
+      }
+    }
+    color(PDF.dim); font(7, 'normal');
+    doc.text(`${c.website || ''}`, M, H - 4);
+    doc.text(`Stand ${fmtDate(new Date().toISOString().slice(0, 10))} ${fmtTime(Date.now())}  •  Seite ${n}`, W - M, H - 4, { align: 'right' });
   };
-  header(`${ev.name} · ${fmtDate(ev.date, true)} · Rangliste (Stand ${fmtDate(new Date().toISOString().slice(0, 10))} ${fmtTime(Date.now())})`);
+  const newPage = (title) => { subtitle = title; doc.addPage(); paint(); };
+  const tableTheme = {
+    theme: 'plain', margin: { left: M, right: M, top: TOP, bottom: FOOT + 4 },
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: { top: 1.8, bottom: 1.8, left: 2, right: 2 }, textColor: PDF.white, fillColor: PDF.panel, lineColor: [32, 52, 96], lineWidth: { bottom: 0.15 } },
+    headStyles: { fillColor: PDF.head, textColor: PDF.slate, fontStyle: 'bold', fontSize: 7.5 },
+    alternateRowStyles: { fillColor: PDF.alt },
+    willDrawPage: paint,
+  };
+  const catBar = (cat, label, y) => {
+    const rgb = CAT_RGB[cat.color] || PDF.gold;
+    fill(rgb); doc.roundedRect(M, y, W - 2 * M, 8, 1.5, 1.5, 'F');
+    doc.rect(M, y + 4, W - 2 * M, 4, 'F');
+    color(cat.color === 'gold' || !CAT_RGB[cat.color] ? [20, 20, 30] : PDF.white); font(11);
+    doc.text(label.toUpperCase(), M + 3, y + 5.6, { charSpace: 0.4 });
+    return y + 8;
+  };
+  const room = (y, need) => { if (y + need > H - FOOT - 4) { newPage(subtitle); return TOP; } return y; };
+
+  // ---- Seite 1: Tagesrangliste ----
+  subtitle = `${ev.name}  •  ${fmtDate(ev.date, true)}  •  Tagesrangliste`;
+  paint();
   const st = eventStats(c, pub.players, pub.series, ev.id);
-  doc.setFontSize(9);
-  doc.text(`Serien: ${st.seriesCount}  ·  Teilnehmer: ${st.participants}  ·  Ø ${st.avg} Pkt.  ·  Beste Bretter B1 ${st.best[0]} / B2 ${st.best[1]} / B3 ${st.best[2]}  ·  Re-Buys: ${st.rebuys}`, 12, 32);
+  const stats = [['SERIEN', st.seriesCount], ['TEILNEHMER', st.participants], ['Ø PUNKTE', st.avg], ['RE-BUYS', st.rebuys]];
+  const sw = (W - 2 * M - 9) / 4;
+  stats.forEach(([k, v], i) => {
+    const x = M + i * (sw + 3);
+    fill(PDF.panel); draw(PDF.gold); doc.setLineWidth(0.3); doc.roundedRect(x, TOP - 2, sw, 15, 2, 2, 'FD');
+    color(PDF.gold2); font(15); doc.text(String(v), x + sw / 2, TOP + 6, { align: 'center' });
+    color(PDF.slate); font(6.5); doc.text(k, x + sw / 2, TOP + 10.8, { align: 'center', charSpace: 0.4 });
+  });
+  let y = TOP + 18;
   const rk = eventRanking(pub.players, pub.series, ev.id, c.categories);
-  let y = 36;
   for (const cat of c.categories) {
-    const rows = (rk[cat.id] || []).map((r) => [r.rank, displayName(r.player, true), r.best.b1, r.best.b2, r.best.b3, r.best.total, r.rebuys, rankPoints(c, r.rank)]);
-    autoTable(doc, {
-      startY: y, head: [[{ content: `Kategorie: ${cat.name}`, colSpan: 8, styles: { fillColor: [217, 119, 6], textColor: 255 } }], ['Rang', 'Name', 'B1', 'B2', 'B3', 'Total', 'Re-Buys', 'WC-Pkt.']],
-      body: rows.length ? rows : [['', 'Noch keine Resultate', '', '', '', '', '', '']],
-      styles: { fontSize: 8.5, cellPadding: 1.4 }, headStyles: { fillColor: [30, 41, 59] }, margin: { left: 12, right: 12 },
-      columnStyles: { 0: { cellWidth: 12 }, 5: { fontStyle: 'bold' } },
+    const list = rk[cat.id] || [];
+    y = room(y, 22);
+    y = catBar(cat, `${cat.name}  –  Tagesrangliste`, y);
+    autoTable(doc, { ...tableTheme, startY: y,
+      head: [['RANG', 'NAME', 'B1', 'B2', 'B3', 'TOTAL', 'RE-BUYS', 'WC-PKT.']],
+      body: list.length ? list.map((r) => [r.rank, displayName(r.player, true), r.best.b1, r.best.b2, r.best.b3, r.best.total, r.rebuys, rankPoints(c, r.rank)]) : [['', 'Noch keine Resultate', '', '', '', '', '', '']],
+      columnStyles: { 0: { cellWidth: 13, halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center', fontStyle: 'bold', textColor: PDF.gold2 }, 6: { halign: 'center', textColor: PDF.slate }, 7: { halign: 'center', textColor: PDF.gold } },
+      didParseCell: (d) => { if (d.section === 'body' && list.length && d.row.index === 0) { d.cell.styles.fontStyle = 'bold'; if (d.column.index <= 1) d.cell.styles.textColor = PDF.gold2; } if (d.section === 'head' && d.column.index !== 1) d.cell.styles.halign = 'center'; },
     });
     y = doc.lastAutoTable.finalY + 6;
   }
-  // Worldcup – öffentlich erst nach dem letzten Event (Überraschung); intern für die Turnierleitung jederzeit
+
+  // ---- Worldcup ----
   const showWc = internal || worldcupRevealed(c, pub.eventState);
   const done = c.events.filter((e) => isEventEnded(pub.eventState, e.id)).length;
   if (showWc) {
-  doc.addPage(); header(seasonComplete(c, pub.eventState)
-    ? `Worldcup-Schlussrangliste ${c.season || ''} (${c.events.length} Events, ${c.dropResults} Streichresultat)`
-    : `${internal && !worldcupRevealed(c, pub.eventState) ? 'INTERN – NICHT VERÖFFENTLICHEN • ' : ''}Worldcup-Zwischenstand nach ${done} von ${c.events.length} Events (Streichresultat erst am Schluss)`);
-  const wc = worldcupStandings(c, pub.players, pub.series, pub.eventState);
-  y = 32;
-  for (const cat of c.categories) {
-    const rows = (wc[cat.id] || []).map((r) => [r.rank, displayName(r.player, true), ...r.vals.map((v, i) => (r.played[i] && r.dropped[i] ? `(${wcCell(r, i, '*')})` : wcCell(r, i, '*'))), r.total]);
-    autoTable(doc, {
-      startY: y, head: [[{ content: `Worldcup ${cat.name}`, colSpan: 3 + c.events.length, styles: { fillColor: [217, 119, 6], textColor: 255 } }], ['Rang', 'Name', ...c.events.map((e) => e.name.replace('Event ', 'E')), 'Total']],
-      body: rows.length ? rows : [['', 'Noch keine Resultate', ...c.events.map(() => ''), '']],
-      styles: { fontSize: 8.5, cellPadding: 1.4 }, headStyles: { fillColor: [30, 41, 59] }, margin: { left: 12, right: 12 },
-    });
-    y = doc.lastAutoTable.finalY + 6;
+    const final = seasonComplete(c, pub.eventState);
+    newPage(final ? `Worldcup-Schlussrangliste ${c.season || ''}`
+      : `${internal && !worldcupRevealed(c, pub.eventState) ? 'INTERN – ' : ''}Worldcup-Stand nach ${done} von ${c.events.length} Events`);
+    color(PDF.slate); font(8, 'normal');
+    doc.text(final ? `Alle ${c.events.length} Events  •  ${c.dropResults} Streichresultat (in Klammern)  •  * = inkl. +${c.bonusHighscore} Bonus Tages-Highscore`
+      : `Laufend zusammengezählt – Streichresultat erst am Schluss  •  * = inkl. +${c.bonusHighscore} Bonus Tages-Highscore`, M, TOP + 1);
+    y = TOP + 5;
+    const wc = worldcupStandings(c, pub.players, pub.series, pub.eventState);
+    for (const cat of c.categories) {
+      const list = wc[cat.id] || [];
+      y = room(y, 22);
+      y = catBar(cat, `Worldcup  ${cat.name}`, y);
+      autoTable(doc, { ...tableTheme, startY: y,
+        head: [['RANG', 'NAME', ...c.events.map((e, i) => `E${i + 1}`), 'TOTAL']],
+        body: list.length ? list.map((r) => [r.rank, displayName(r.player, true), ...r.vals.map((v, i) => (r.played[i] && r.dropped[i] ? `(${wcCell(r, i, '*')})` : wcCell(r, i, '*'))), r.total]) : [['', 'Noch keine Resultate', ...c.events.map(() => ''), '']],
+        columnStyles: { 0: { cellWidth: 13, halign: 'center' }, [2 + c.events.length]: { halign: 'center', fontStyle: 'bold', textColor: PDF.gold2 } },
+        didParseCell: (d) => {
+          if (d.section === 'head' && d.column.index !== 1) d.cell.styles.halign = 'center';
+          if (d.section !== 'body' || !list.length) return;
+          const r = list[d.row.index];
+          const ei = d.column.index - 2;
+          if (ei >= 0 && ei < c.events.length) { d.cell.styles.halign = 'center'; d.cell.styles.textColor = !r.played[ei] ? PDF.dim : r.dropped[ei] ? PDF.dim : PDF.white; }
+          if (d.row.index === 0) { d.cell.styles.fontStyle = 'bold'; if (d.column.index <= 1) d.cell.styles.textColor = PDF.gold2; }
+        },
+      });
+      y = doc.lastAutoTable.finalY + 6;
+    }
   }
-  }
+
+  // ---- Rekorde ----
   const rec = records(c, pub.players, pub.series);
-  autoTable(doc, {
-    startY: y, head: [['Rekorde', '1 Brett', 'Spieler', '3 Bretter', 'Spieler']],
+  y = room(y, 30);
+  fill(PDF.gold); doc.roundedRect(M, y, W - 2 * M, 8, 1.5, 1.5, 'F'); doc.rect(M, y + 4, W - 2 * M, 4, 'F');
+  color([20, 20, 30]); font(11); doc.text('REKORDE', M + 3, y + 5.6, { charSpace: 0.4 });
+  autoTable(doc, { ...tableTheme, startY: y + 8,
+    head: [['KATEGORIE', '1 BRETT', 'SPIELER', '3 BRETTER', 'SPIELER']],
     body: c.categories.map((cat) => { const r = rec[cat.id]; return [cat.name, r.board?.value ?? '–', r.board ? displayName(r.board.player, true) : '–', r.total?.value ?? '–', r.total ? displayName(r.total.player, true) : '–']; }),
-    styles: { fontSize: 8.5 }, headStyles: { fillColor: [30, 41, 59] }, margin: { left: 12, right: 12 },
+    columnStyles: { 1: { halign: 'center', fontStyle: 'bold', textColor: PDF.gold2 }, 3: { halign: 'center', fontStyle: 'bold', textColor: PDF.gold2 } },
   });
-  doc.setFontSize(7.5); doc.setTextColor(120);
-  doc.text(`* = inkl. +${c.bonusHighscore} Bonus Tages-Highscore (1 Brett). Klammerwerte = Streichresultat. Nur abgeschlossene Events zählen.`, 12, 286);
-  doc.text('Tie-Breaker: höchstes Einzelbrett > früheres Brett > zweithöchstes Brett.', 12, 290);
+  y = doc.lastAutoTable.finalY + 4;
+  color(PDF.dim); font(7, 'normal');
+  doc.text('Tie-Breaker: höchstes Einzelbrett > früheres Brett > zweithöchstes Brett. Nur abgeschlossene Events zählen für den Worldcup.', M, Math.min(y + 2, H - FOOT - 2));
   doc.save(`${slug(c.title)}-${slug(ev.name)}-rangliste.pdf`);
 }
 
